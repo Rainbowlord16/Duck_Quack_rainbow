@@ -235,7 +235,7 @@ test("rebirth and Void Ascension rewards are applied only from validated server 
   assert.match(frontend, /await window\.DuckQuackApi\.gameVoidAscension\(\)/);
   assert.match(frontend, /Secure game connection required/);
   assert.match(client, /gameVoidAscension\(\)\{return call\("\/api\/game\/void-ascension"/);
-  const rebirth = frontend.slice(frontend.indexOf("async function doRebirth()"), frontend.indexOf("async function redeemPromoCode()"));
+  const rebirth = frontend.slice(frontend.indexOf("async function doRebirth()"), frontend.indexOf("function redeemPromoCode()"));
   assert.doesNotMatch(rebirth, /state\.skillPoints\+\+|state\.feathers\s*\+=|state\.shards\s*\+=|state\.voidAscensions\+\+/);
   assert.match(rebirth, /applyAuthoritativeProgression\(result\.game\)/);
 });
