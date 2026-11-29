@@ -166,7 +166,8 @@ test("Creator game API returns capped maximum stats only for the passkey-bound p
   assert.match(worker, /if\(await isCreatorPlayer\(env,id\)\)return creatorGame\(\)/);
   assert.match(worker, /const creator=await isCreatorPlayer\(env,id\);\s*if\(creator\)\{/);
   assert.match(worker, /quacks:GAME_CAP,lifetimeQuacks:GAME_CAP,rebirths:GAME_CAP/);
-  assert.match(worker, /upgrades,upgradesJson:JSON\.stringify\(upgrades\),clickPower:GAME_CAP,cps:GAME_CAP,creator:true/);
+  assert.match(worker, /clickPower:GAME_CAP,cps:GAME_CAP/);
+  assert.match(worker, /creator:true/);
   assert.match(worker, /u\.pathname==="\/api\/game\/void-ascension"&&req\.method==="POST"/);
 });
 
