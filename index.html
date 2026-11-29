@@ -2638,21 +2638,32 @@ for (const packet of bossPackets) {
             if (activeModalId === "pets") openModal("pets");
         }
 
+        function applyAuthoritativeProgression(game) {
+            if (!game || typeof game !== "object") throw new Error("The server returned an invalid progression state.");
+            const fields = ["quacks", "lifetimeQuacks", "rebirths", "skillPoints", "feathers", "voidAscensions", "shards"];
+            for (const field of fields) {
+                const value = Number(game[field]);
+                if (!Number.isSafeInteger(value) || value < 0) throw new Error(`The server returned an invalid ${field} value.`);
+                state[field] = value;
+            }
+            if (!game.upgrades || typeof game.upgrades !== "object" || Array.isArray(game.upgrades)) {
+                throw new Error("The server returned invalid upgrade data.");
+            }
+            state.upgrades = { ...game.upgrades };
+        }
+
         async function doRebirth() {
-            const req = 50000 * Math.pow(2.4, state.rebirths);
-            if (state.quacks < req) {
-                showToast(`Need ${formatNum(req)} Quacks to Rebirth!`, "error");
+            if (!window.DuckQuackApi || !serverIdentityReady) {
+                showToast("Secure game connection required. Your progress was not changed.", "error");
                 return;
             }
-            if (window.DuckQuackApi && serverIdentityReady) {
-                try { await window.DuckQuackApi.gameRebirth(); }
-                catch (error) { showToast(error.message || "Server could not verify this rebirth.", "error"); return; }
+            try {
+                const result = await window.DuckQuackApi.gameRebirth();
+                applyAuthoritativeProgression(result.game);
+            } catch (error) {
+                showToast(error.message || "The server could not verify this rebirth. No rewards were applied.", "error");
+                return;
             }
-            state.quacks = 0;
-            state.upgrades = {};
-            state.rebirths++;
-            state.skillPoints++;
-            state.feathers += 5 + state.rebirths;
             playQuackSound(1.4);
             saveGame();
             window.syncLeaderboardScore(true);
@@ -2661,23 +2672,24 @@ for (const packet of bossPackets) {
             showToast(`Rebirth #${state.rebirths} Complete! +1 Skill Point & Feathers!`, "success");
         }
 
-        function doVoidAscension() {
-            if (state.rebirths < 10) {
-                showToast("Need 10 Rebirths for Void Ascension!", "error");
+        async function doVoidAscension() {
+            if (!window.DuckQuackApi || !serverIdentityReady) {
+                showToast("Secure game connection required. Your progress was not changed.", "error");
                 return;
             }
-            state.rebirths = 0;
-            state.quacks = 0;
-            state.upgrades = {};
-            state.voidAscensions++;
-            state.shards += 25 * state.voidAscensions;
-            state.skillPoints += 5;
+            try {
+                const result = await window.DuckQuackApi.gameVoidAscension();
+                applyAuthoritativeProgression(result.game);
+            } catch (error) {
+                showToast(error.message || "The server could not verify Void Ascension. No rewards were applied.", "error");
+                return;
+            }
             playQuackSound(1.55);
             saveGame();
             window.syncLeaderboardScore(true);
             renderAll();
             openModal("rebirth");
-            showToast(`🌌 Void Ascension #${state.voidAscensions}! Massive Permanent Multiplier!`, "success");
+            showToast(`🌌 Void Ascension #${state.voidAscensions}! Progression verified by server!`, "success");
         }
 
         function redeemPromoCode() {
