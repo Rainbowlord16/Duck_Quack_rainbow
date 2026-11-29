@@ -1849,14 +1849,9 @@ for (const packet of bossPackets) {
 
             state.quacks += gain;
             state.lifetimeQuacks += gain;
+            // Gem drops are decided and credited only by the Worker click transaction.
 
-            if (isManual && Math.random() < 0.04 + (state.skills.gemFind || 0) * 0.015) {
-                const gemGain = (state.potions.gem2x > 0 ? 2 : 1) * Math.max(1, Math.floor(state.currentWorld * 0.8));
-                state.gems += gemGain;
-                spawnFloatingGain(`+${formatNum(gemGain)} GEM`, "#22d3ee");
-            }
-
-            if (isManual) {
+if (isManual) {
                 playQuackSound(isCrit ? 1.32 : 0.95 + Math.random() * 0.14);
                 spawnFloatingGain(isCrit ? `CRIT! +${formatNum(gain)}` : `+${formatNum(gain)}`, isCrit ? "#fb7185" : "#fde047");
 
@@ -2082,31 +2077,24 @@ for (const packet of bossPackets) {
         async function spinPrizeWheel() {
             if (isWheelSpinning) return;
             const creatorFreeSpin = state.isAdminAuthenticated && await requireCreatorSession(true);
-            if (!creatorFreeSpin) {
-                if (state.gems < 100) {
-                    showToast("Need 100 Gems to spin the wheel!", "error");
-                    return;
-                }
-                state.gems -= 100;
-            }
             isWheelSpinning = true;
-            const winIdx = Math.floor(Math.random() * WHEEL_PRIZES.length);
-            const sliceDeg = 360 / WHEEL_PRIZES.length;
-            const targetAngle = 360 * 6 + (360 - (winIdx * sliceDeg + sliceDeg / 2));
-            wheelAngle += targetAngle;
-
-            const svg = document.getElementById("fortuneWheelSvg");
-            if (svg) svg.style.transform = `rotate(${wheelAngle}deg)`;
-            playQuackSound(1.25);
-
-            setTimeout(() => {
-                isWheelSpinning = false;
-                const prize = WHEEL_PRIZES[winIdx];
-                prize.apply();
-                saveGame();
-                renderAll();
-                showToast(`🎡 Wheel Won: ${prize.label}!`, "success");
-            }, 3250);
+            try {
+                const result = await requireEconomyApi("spin-wheel", { creatorFreeSpin });
+                const winIdx = Number(result.prizeIndex);
+                if (!Number.isInteger(winIdx) || winIdx < 0 || winIdx >= WHEEL_PRIZES.length) throw new Error("Invalid server wheel result.");
+                const sliceDeg = 360 / WHEEL_PRIZES.length;
+                wheelAngle += 360 * 6 + (360 - (winIdx * sliceDeg + sliceDeg / 2));
+                const svg = document.getElementById("fortuneWheelSvg");
+                if (svg) svg.style.transform = "rotate(" + wheelAngle + "deg)";
+                playQuackSound(1.25);
+                setTimeout(() => {
+                    try {
+                        applyAuthoritativeEconomy(result); saveGame(); renderAll();
+                        showToast("Wheel Won: " + WHEEL_PRIZES[winIdx].label + "!", "success");
+                    } catch (error) { showToast(error.message, "error"); }
+                    finally { isWheelSpinning = false; }
+                }, 3250);
+            } catch (error) { isWheelSpinning = false; showToast(error.message || "Wheel spin could not be verified.", "error"); }
         }
 
         /* =========================================================================
@@ -2560,67 +2548,31 @@ for (const packet of bossPackets) {
             renderAll();
         }
 
-        function selectOrUnlockWorld(worldId) {
+                async function selectOrUnlockWorld(worldId) {
             const w = WORLDS.find(item => item.id === worldId);
             if (!w) return;
             if (state.unlockedWorlds.includes(worldId)) {
-                state.currentWorld = worldId;
-                saveGame();
-                window.syncLeaderboardScore(true);
-                renderAll();
-                showToast(`Entered W${w.id}: ${w.name} (${formatNum(w.mult)}x)!`, "info");
+                state.currentWorld = worldId; saveGame(); renderAll();
+                showToast("Entered W" + w.id + ": " + w.name + " (" + formatNum(w.mult) + "x)!", "info");
                 return;
             }
-            if (state.quacks < w.cost) {
-                showToast(`Need ${formatNum(w.cost)} Quacks to unlock ${w.name}!`, "error");
-                return;
-            }
-            state.quacks -= w.cost;
-            state.unlockedWorlds.push(worldId);
-            state.currentWorld = worldId;
-            playQuackSound(1.3);
-            saveGame();
-            window.syncLeaderboardScore(true);
-            renderAll();
-            showToast(`Unlocked W${w.id}: ${w.name}!`, "success");
+            try {
+                const result = await requireEconomyApi("unlock-world", { worldId });
+                applyAuthoritativeEconomy(result); playQuackSound(1.3); saveGame(); renderAll();
+                showToast("Unlocked W" + w.id + ": " + w.name + "!", "success");
+            } catch (error) { showToast(error.message || "World unlock could not be verified.", "error"); }
         }
 
-        function hatchEgg(tierId) {
-            const tier = EGG_TIERS.find(t => t.id === tierId);
-            if (!tier) return;
-            if (tier.currency === "quacks") {
-                if (state.quacks < tier.cost) {
-                    showToast(`Need ${formatNum(tier.cost)} Quacks!`, "error");
-                    return;
-                }
-                state.quacks -= tier.cost;
-            } else {
-                if (state.gems < tier.cost) {
-                    showToast(`Need ${formatNum(tier.cost)} Gems!`, "error");
-                    return;
-                }
-                state.gems -= tier.cost;
-            }
-
-            const roll = Math.random();
-            const pick = roll < 0.62 ? tier.pets[0] : (roll < 0.9 ? tier.pets[1] : tier.pets[2]);
-            const newPet = {
-                id: "pet_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-                name: pick.name,
-                mult: pick.mult,
-                level: 1,
-                color: pick.color,
-                rarity: pick.rarity
-            };
-            state.pets.push(newPet);
-            state.eggsHatched++;
-            if (state.equippedPetIds.length < 3) {
-                state.equippedPetIds.push(newPet.id);
-            }
-            saveGame();
-            renderAll();
-            if (activeModalId === "eggs") openModal("eggs");
-            showToast(`Hatched ${pick.rarity} ${pick.name} (${pick.mult}x)!`, "success");
+async function hatchEgg(tierId) {
+            if (!EGG_TIERS.some(t => t.id === tierId)) return;
+            try {
+                const result = await requireEconomyApi("hatch-egg", { tierId });
+                applyAuthoritativeEconomy(result);
+                const pet = result.pet || state.pets[state.pets.length - 1];
+                saveGame(); renderAll();
+                if (activeModalId === "eggs") openModal("eggs");
+                showToast(pet ? "Hatched " + pet.rarity + " " + pet.name + " (" + pet.mult + "x)!" : "Egg hatched successfully!", "success");
+            } catch (error) { showToast(error.message || "Egg hatching could not be verified.", "error"); }
         }
 
         function toggleEquipPet(petId) {
@@ -2639,19 +2591,42 @@ for (const packet of bossPackets) {
         }
 
         function applyAuthoritativeProgression(game) {
-            if (!game || typeof game !== "object") throw new Error("The server returned an invalid progression state.");
+            if (!game || typeof game !== "object") throw new Error("The server returned an invalid game state.");
             const fields = ["quacks", "lifetimeQuacks", "rebirths", "skillPoints", "feathers", "voidAscensions", "shards"];
             const verified = {};
             for (const field of fields) {
                 const value = Number(game[field]);
-                if (!Number.isSafeInteger(value) || value < 0) throw new Error(`The server returned an invalid ${field} value.`);
+                if (!Number.isSafeInteger(value) || value < 0) throw new Error("The server returned an invalid " + field + " value.");
                 verified[field] = value;
             }
-            if (!game.upgrades || typeof game.upgrades !== "object" || Array.isArray(game.upgrades)) {
-                throw new Error("The server returned invalid upgrade data.");
-            }
+            if (!game.upgrades || typeof game.upgrades !== "object" || Array.isArray(game.upgrades)) throw new Error("The server returned invalid upgrade data.");
             Object.assign(state, verified);
             state.upgrades = { ...game.upgrades };
+        }
+
+        function applyAuthoritativeEconomy(result) {
+            if (!result || typeof result !== "object" || !result.game) throw new Error("The server returned an incomplete economy transaction.");
+            applyAuthoritativeProgression(result.game);
+            for (const field of ["gems", "relics", "eggsHatched", "digsDone"]) {
+                if (result.game[field] === undefined) continue;
+                const value = Number(result.game[field]);
+                if (!Number.isSafeInteger(value) || value < 0) throw new Error("The server returned invalid " + field + " data.");
+                state[field] = value;
+            }
+            for (const field of ["pets", "equippedPetIds", "unlockedWorlds", "unlockedSkins", "unlockedHats", "unlockedVisors", "redeemedCodes"]) {
+                if (result.game[field] !== undefined) {
+                    if (!Array.isArray(result.game[field])) throw new Error("The server returned invalid " + field + " data.");
+                    state[field] = result.game[field].slice();
+                }
+            }
+            for (const field of ["currentWorld", "skin", "hat", "visor"]) if (result.game[field] !== undefined) state[field] = result.game[field];
+            if (result.game.skills && typeof result.game.skills === "object" && !Array.isArray(result.game.skills)) state.skills = { ...result.game.skills };
+            if (result.game.potions && typeof result.game.potions === "object" && !Array.isArray(result.game.potions)) state.potions = { ...result.game.potions };
+        }
+
+        async function requireEconomyApi(action, payload = {}) {
+            if (!window.DuckQuackApi || !serverIdentityReady) throw new Error("Secure game connection required. No local reward was applied.");
+            return window.DuckQuackApi.gameEconomy(action, payload);
         }
 
         async function doRebirth() {
@@ -2694,31 +2669,17 @@ for (const packet of bossPackets) {
             showToast(`🌌 Void Ascension #${state.voidAscensions}! Progression verified by server!`, "success");
         }
 
-        function redeemPromoCode() {
+        async function redeemPromoCode() {
             const input = document.getElementById("promoCodeInput");
-            if (!input) return;
-            const code = input.value.trim().toUpperCase();
+            const code = input?.value?.trim().toUpperCase();
             if (!code) return;
-            if (state.redeemedCodes.includes(code)) {
-                showToast("Code already redeemed!", "error");
-                return;
-            }
-            const reward = PROMO_CODES[code];
-            if (!reward) {
-                showToast("Invalid promo code!", "error");
-                return;
-            }
-            state.redeemedCodes.push(code);
-            if (reward.quacks) { state.quacks += reward.quacks; state.lifetimeQuacks += reward.quacks; }
-            if (reward.gems) state.gems += reward.gems;
-            if (reward.feathers) state.feathers += reward.feathers;
-            if (reward.shards) state.shards += reward.shards;
-            if (reward.relics) state.relics += reward.relics;
-            input.value = "";
-            saveGame();
-            renderAll();
-            openModal("codes");
-            showToast(`Redeemed ${code}: ${reward.label}!`, "success");
+            try {
+                const result = await requireEconomyApi("redeem-promo", { code });
+                applyAuthoritativeEconomy(result);
+                input.value = "";
+                saveGame(); renderAll(); openModal("codes");
+                showToast(result.message || ("Redeemed " + code + "!"), "success");
+            } catch (error) { showToast(error.message || "Promo code could not be verified.", "error"); }
         }
 
         function compressAvatarDataUrl(file, callback) {
@@ -3627,102 +3588,56 @@ for (const packet of bossPackets) {
             }
         });
 
-        async function equipOrBuySkin(skinId) {
-            const s = SKINS.find(item => item.id === skinId);
-            if (!s) return;
-            if (s.creatorOnly && (!state.isAdminAuthenticated || !await requireCreatorSession())) return;
-            if (s.creatorOnly && !state.isAdminAuthenticated) {
-                showToast("Creator Skin reserved for RainbowLord16!", "error");
-                return;
-            }
-            if (!state.unlockedSkins.includes(skinId)) {
-                if (state.gems < s.cost) {
-                    showToast(`Need ${formatNum(s.cost)} Gems!`, "error");
-                    return;
-                }
-                state.gems -= s.cost;
-                state.unlockedSkins.push(skinId);
-            }
-            state.skin = skinId;
-            saveGame();
-            window.syncLeaderboardScore(true);
-            renderAll();
-            openModal("skins");
+                async function equipOrBuySkin(skinId) {
+            const item = SKINS.find(x => x.id === skinId);
+            if (!item) return;
+            if (item.creatorOnly && (!state.isAdminAuthenticated || !await requireCreatorSession())) return;
+            try { applyAuthoritativeEconomy(await requireEconomyApi("buy-skin", { skinId })); saveGame(); renderAll(); openModal("skins"); }
+            catch (error) { showToast(error.message || "Skin purchase could not be verified.", "error"); }
         }
 
         async function equipOrBuyHat(hatId) {
-            const h = HATS.find(item => item.id === hatId);
-            if (!h) return;
-            if (h.creatorOnly && (!state.isAdminAuthenticated || !await requireCreatorSession())) return;
-            if (!state.unlockedHats.includes(hatId)) {
-                if (state.gems < h.cost) { showToast(`Need ${h.cost} Gems!`, "error"); return; }
-                state.gems -= h.cost;
-                state.unlockedHats.push(hatId);
-            }
-            state.hat = hatId;
-            saveGame();
-            renderAll();
-            openModal("skins");
+            const item = HATS.find(x => x.id === hatId);
+            if (!item) return;
+            if (item.creatorOnly && (!state.isAdminAuthenticated || !await requireCreatorSession())) return;
+            try { applyAuthoritativeEconomy(await requireEconomyApi("buy-hat", { hatId })); saveGame(); renderAll(); openModal("skins"); }
+            catch (error) { showToast(error.message || "Hat purchase could not be verified.", "error"); }
         }
 
         async function equipOrBuyVisor(visorId) {
-            const v = VISORS.find(item => item.id === visorId);
-            if (!v) return;
-            if (v.creatorOnly && (!state.isAdminAuthenticated || !await requireCreatorSession())) return;
-            if (!state.unlockedVisors.includes(visorId)) {
-                if (state.gems < v.cost) { showToast(`Need ${v.cost} Gems!`, "error"); return; }
-                state.gems -= v.cost;
-                state.unlockedVisors.push(visorId);
-            }
-            state.visor = visorId;
-            saveGame();
-            renderAll();
-            openModal("skins");
+            const item = VISORS.find(x => x.id === visorId);
+            if (!item) return;
+            if (item.creatorOnly && (!state.isAdminAuthenticated || !await requireCreatorSession())) return;
+            try { applyAuthoritativeEconomy(await requireEconomyApi("buy-visor", { visorId })); saveGame(); renderAll(); openModal("skins"); }
+            catch (error) { showToast(error.message || "Visor purchase could not be verified.", "error"); }
         }
 
-        function upgradeSkill(key) {
-            if (state.skillPoints <= 0) {
-                showToast("No Skill Points available! Rebirth to earn more.", "error");
-                return;
-            }
-            state.skillPoints--;
-            state.skills[key] = (state.skills[key] || 0) + 1;
-            saveGame();
-            renderAll();
-            openModal("skills");
+        async function upgradeSkill(key) {
+            try { applyAuthoritativeEconomy(await requireEconomyApi("upgrade-skill", { key })); saveGame(); renderAll(); openModal("skills"); }
+            catch (error) { showToast(error.message || "Skill upgrade could not be verified.", "error"); }
         }
 
-        function brewPotion(type) {
-            const cost = type === "quack2x" ? 200 : 300;
-            if (state.gems < cost) { showToast(`Need ${cost} Gems!`, "error"); return; }
-            state.gems -= cost;
-            state.potions[type] = (state.potions[type] || 0) + 120;
-            saveGame();
-            renderAll();
-            openModal("alchemy");
+        async function brewPotion(type) {
+            if (!["quack2x", "gem2x"].includes(type)) return;
+            try { applyAuthoritativeEconomy(await requireEconomyApi("brew-potion", { type })); saveGame(); renderAll(); openModal("alchemy"); }
+            catch (error) { showToast(error.message || "Potion brewing could not be verified.", "error"); }
         }
 
-        function excavateDigSite() {
-            if (state.gems < 150) { showToast("Need 150 Gems to excavate!", "error"); return; }
-            state.gems -= 150;
-            state.digsDone++;
-            const relicGain = 1 + Math.floor(Math.random() * 3);
-            const shardGain = 5 + Math.floor(Math.random() * 12);
-            state.relics += relicGain;
-            state.shards += shardGain;
-            saveGame();
-            renderAll();
-            showToast(`Dug up +${relicGain} Relics & +${shardGain} Void Shards!`, "success");
+        async function excavateDigSite() {
+            try {
+                const result = await requireEconomyApi("excavate", {});
+                applyAuthoritativeEconomy(result); saveGame(); renderAll();
+                showToast(result.message || "Excavation rewards received!", "success");
+            } catch (error) { showToast(error.message || "Excavation could not be verified.", "error"); }
         }
 
-        function claimArcadeBread() {
-            const reward = Math.max(500, getClickPower() * 25);
-            state.quacks += reward;
-            state.lifetimeQuacks += reward;
-            state.gems += 25;
-            saveGame();
-            renderAll();
-            showToast(`Golden Loaf Caught! +${formatNum(reward)} Quacks & +25 Gems!`, "success");
+async function claimArcadeBread() {
+            try {
+                const result = await requireEconomyApi("arcade-bread", {});
+                applyAuthoritativeEconomy(result);
+                saveGame(); renderAll();
+                showToast(result.message || "Golden Loaf reward claimed!", "success");
+            } catch (error) { showToast(error.message || "Arcade reward could not be verified.", "error"); }
         }
 
         let toastTimer = null;
