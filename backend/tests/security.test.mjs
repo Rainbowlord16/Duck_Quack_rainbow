@@ -243,7 +243,7 @@ test("rebirth and Void Ascension rewards are applied only from validated server 
 
 test("economy rewards and purchases are routed through the idempotent Worker transaction adapter", () => {
   assert.match(client, /gameEconomy\(action,payload=\{\}\).*\/api\/game\/economy/);
-  for (const action of ["hatch-egg", "redeem-promo", "arcade-bread", "spin-wheel", "unlock-world", "buy-skin", "buy-hat", "buy-visor", "upgrade-skill", "brew-potion", "excavate"]) {
+  for (const action of ["hatch-egg", "redeem-promo", "arcade-bread", "spin-wheel", "select-world", "buy-skin", "buy-hat", "buy-visor", "upgrade-skill", "brew-potion", "excavate"]) {
     assert.ok(frontend.includes('"'+action+'"'), "missing Worker economy action: "+action);
   }
   assert.match(frontend, /function applyAuthoritativeEconomy\(result\)/);
