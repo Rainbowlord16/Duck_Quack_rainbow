@@ -223,7 +223,8 @@ async function gameEconomyApi(req,env,id){
  const leaderboard=env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id);
  const mark=env.DB.prepare("UPDATE game_transactions SET applied=1 WHERE request_id=? AND player_id=? AND applied=0 AND EXISTS(SELECT 1 FROM player_game_state WHERE player_id=? AND version=?)").bind(requestId,id,id,version+1);
  const cleanup=env.DB.prepare("DELETE FROM game_transactions WHERE request_id=? AND player_id=? AND applied=0").bind(requestId,id);
- await env.DB.batch([insert,update,leaderboard,mark,cleanup]);
+ const prune=env.DB.prepare("DELETE FROM game_transactions WHERE created_at<?").bind(now-7776000);
+ await env.DB.batch([insert,update,leaderboard,mark,cleanup,prune]);
  const saved=await env.DB.prepare("SELECT action,outcome_json,applied FROM game_transactions WHERE request_id=? AND player_id=?").bind(requestId,id).first();
  if(!saved?.applied)return reply({error:"Game state changed during this action. Please retry."},409);
  const fresh=await loadGame(env,id);
@@ -242,7 +243,7 @@ async function gameApi(req,env,p,u){
   if((u.pathname==="/api/game/upgrade"||u.pathname==="/api/game/rebirth"||u.pathname==="/api/game/void-ascension")&&req.method==="POST")return reply({game});
   if(u.pathname==="/api/game/economy"&&req.method==="POST")return gameEconomyApi(req,env,id);
  }
- if(u.pathname==="/api/game/state"&&req.method==="GET")return reply({game:await loadGame(env,id)});
+ if(u.pathname==="/api/game/state"&&req.method==="GET"){if(!await limit(env,"game-state:"+id,60,60))return reply({error:"Game state refresh is rate limited."},429);return reply({game:await loadGame(env,id)});}
  if(u.pathname==="/api/game/economy"&&req.method==="POST")return gameEconomyApi(req,env,id);
  if(u.pathname==="/api/game/click"&&req.method==="POST"){
   if(!await limit(env,"gameclick:"+id,12,1))return reply({error:"Click rate limit reached."},429);
