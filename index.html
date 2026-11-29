@@ -1842,8 +1842,8 @@ for (const packet of bossPackets) {
                             showToast("QUACK FEVER ACTIVATED!", "success");
                         }
                     }
-                    playQuackSound(0.95 + Math.random() * 0.14);
-                    spawnFloatingGain("+" + formatNum(Number(game.clickPower) || 1), "#fde047");
+                    playQuackSound(result.isCrit ? 1.32 : 0.95 + Math.random() * 0.14);
+                    spawnFloatingGain((result.isCrit ? "CRIT! +" : "+") + formatNum(Number(game.clickPower) || 1), result.isCrit ? "#fb7185" : "#fde047");
                     if (Number(result.gemGain) > 0) spawnFloatingGain("+" + formatNum(result.gemGain) + " GEM", "#22d3ee");
                     if (!state.isAdminAuthenticated && Math.random() < 0.0025) triggerPhotoJumpscare();
                 }
