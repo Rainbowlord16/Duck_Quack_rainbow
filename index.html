@@ -2508,19 +2508,14 @@ async function hatchEgg(tierId) {
             } catch (error) { showToast(error.message || "Egg hatching could not be verified.", "error"); }
         }
 
-        function toggleEquipPet(petId) {
-            const idx = state.equippedPetIds.indexOf(petId);
-            if (idx >= 0) {
-                state.equippedPetIds.splice(idx, 1);
-            } else {
-                if (state.equippedPetIds.length >= 3) {
-                    state.equippedPetIds.shift();
-                }
-                state.equippedPetIds.push(petId);
-            }
-            saveGame();
-            renderAll();
-            if (activeModalId === "pets") openModal("pets");
+        async function toggleEquipPet(petId) {
+            if (!state.pets.some(pet => pet.id === petId)) return;
+            try {
+                const result = await requireEconomyApi("equip-pet", { petId });
+                applyAuthoritativeEconomy(result);
+                saveGame(); renderAll();
+                if (activeModalId === "pets") openModal("pets");
+            } catch (error) { showToast(error.message || "Pet equip could not be verified.", "error"); }
         }
 
         function applyAuthoritativeProgression(game) {
