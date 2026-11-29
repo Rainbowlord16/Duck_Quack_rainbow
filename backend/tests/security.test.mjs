@@ -292,7 +292,7 @@ test("D1 owns all player economy balances, inventory, progression rewards and tr
   assert.match(economySchema, /applied INTEGER NOT NULL DEFAULT 0/);
   assert.match(worker, /async function gameEconomyApi\(req,env,id\)/);
   assert.match(worker, /INSERT INTO game_transactions\(request_id,player_id,action,outcome_json,created_at,applied\)/);
-  assert.match(worker, /version=version\+1 WHERE player_id=\? AND version=\?/);
+  assert.match(worker, /version=version\+1,updated_at=\? WHERE player_id=\? AND version=\?/);
   assert.match(worker, /DELETE FROM game_transactions WHERE request_id=\? AND player_id=\? AND applied=0/);
   assert.match(worker, /SELECT player_id,action,outcome_json,applied FROM game_transactions WHERE request_id=\?/);
 });
