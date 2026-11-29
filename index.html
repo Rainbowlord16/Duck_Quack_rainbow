@@ -2442,39 +2442,11 @@ if (isManual) {
                 state.adminServerMult = type === "MEGA_STORM" ? 10000 : 100;
                 state.adminServerMultEndsAt = Date.now() + 60000;
                 showToast(`🌈 ${state.adminServerMult}x SERVER STORM ACTIVE FOR 60s!`, "success");
-            } else if (type === "RAIN_GEMS" || type === "GIFT_GEMS") {
-                const amt = evt.amount || 5000;
-                state.gems += amt;
-                showToast(`💎 Received +${formatNum(amt)} Gems!`, "success");
-            } else if (type === "RAIN_BREAD" || type === "GIFT_QUACKS") {
-                const amt = evt.amount || Math.max(25000, getClickPower() * 50);
-                state.quacks += amt;
-                state.lifetimeQuacks += amt;
-                showToast(`🍞 Received +${formatNum(amt)} Quacks!`, "success");
-            } else if (type === "GIVE_PETS") {
-                state.pets.push({
-                    id: "admin_gift_" + Date.now(),
-                    name: "RainbowLord Event Wyvern",
-                    mult: 250,
-                    level: 10,
-                    color: "#f472b6",
-                    rarity: "EVENT"
-                });
-                showToast("🐾 Gifted 250x RainbowLord Event Wyvern!", "success");
+            } else if (["RAIN_GEMS", "GIFT_GEMS", "RAIN_BREAD", "GIFT_QUACKS", "GIVE_PETS", "RICH", "REBIRTH_BOOST", "VOID_BOOST", "UNLOCK_WORLDS"].includes(type)) {
+                showToast("This Creator reward requires the secure Worker grant service. No local balance or inventory was changed.", "info");
             } else if (type === "MAX_FEVER") {
                 feverValue = 100;
                 feverActive = true;
-            } else if (type === "RICH") {
-                state.quacks += 1e15;
-                state.lifetimeQuacks += 1e15;
-                state.gems += 100000;
-            } else if (type === "REBIRTH_BOOST") {
-                state.rebirths += 25;
-            } else if (type === "VOID_BOOST") {
-                state.voidAscensions += 10;
-            } else if (type === "UNLOCK_WORLDS") {
-                state.unlockedWorlds = WORLDS.map(w => w.id);
-                state.currentWorld = 21;
             } else if (type === "SET_WEATHER_BREAD") {
                 currentWeather = WEATHERS[1];
                 if (state.isAdminAuthenticated) broadcastSharedWorldWeather();
