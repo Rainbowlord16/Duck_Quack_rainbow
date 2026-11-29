@@ -2978,6 +2978,15 @@ async function hatchEgg(tierId) {
             lastServerLeaderboardFetchAt = Date.now();
             try {
                 const ownState = await window.DuckQuackApi.gameState();
+                if (ownState?.game) {
+                    const game = ownState.game;
+                    if (Number.isSafeInteger(Number(game.quacks))) state.quacks = Number(game.quacks);
+                    if (Number.isSafeInteger(Number(game.lifetimeQuacks))) state.lifetimeQuacks = Number(game.lifetimeQuacks);
+                    if (Number.isSafeInteger(Number(game.rebirths))) state.rebirths = Number(game.rebirths);
+                    if (game.upgrades && typeof game.upgrades === "object") state.upgrades = { ...game.upgrades };
+                    saveGame();
+                    renderHud();
+                }
                 const result = await window.DuckQuackApi.leaderboard();
                 serverLeaderboardEntries = (Array.isArray(result.entries) ? result.entries : []).map(entry => ({
                     accountSlotId: String(entry.player_id || ""),
