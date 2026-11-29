@@ -246,14 +246,16 @@ async function gameApi(req,env,p,u){
  if(u.pathname==="/api/game/economy"&&req.method==="POST")return gameEconomyApi(req,env,id);
  if(u.pathname==="/api/game/click"&&req.method==="POST"){
   if(!await limit(env,"gameclick:"+id,12,1))return reply({error:"Click rate limit reached."},429);
-  const g=await loadGame(env,id),gain=Math.max(1,g.clickPower);
+  const g=await loadGame(env,id);
+  const isCrit=randomInt(10000)<Math.floor(Math.min(0.95,0.06+Math.max(0,Number(g.skills?.critChance)||0)*0.03)*10000);
+  const gain=safeInt(Math.max(1,g.clickPower)*(isCrit?4:1));
   const gemChance=Math.min(0.95,0.04+Math.max(0,Number(g.skills?.gemFind)||0)*0.015);
   const gemGain=randomInt(10000)<Math.floor(gemChance*10000)?(Number(g.potions?.gem2x)>0?2:1)*Math.max(1,Math.floor((WORLD_MULTS[g.currentWorld-1]||1)*0.8)):0;
   const fresh=await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),gems=MIN(gems+?,?),updated_at=?,version=version+1 WHERE player_id=? AND version=? RETURNING quacks,lifetime_quacks,rebirths,gems,version")
    .bind(gain,GAME_CAP,gain,GAME_CAP,gemGain,GAME_CAP,now,id,g.version).first();
   if(!fresh)return reply({error:"Game state changed. Retry the click."},409);
   await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id).run();
-  return reply({game:{...g,quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),gems:Number(fresh.gems),clickPower:gain,version:Number(fresh.version)},gemGain});
+  return reply({game:{...g,quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),gems:Number(fresh.gems),clickPower:gain,version:Number(fresh.version)},gemGain,isCrit});
  }
  if(u.pathname==="/api/game/upgrade"&&req.method==="POST"){
   if(!await limit(env,"gameupgrade:"+id,8,10))return reply({error:"Upgrade rate limit reached."},429);
