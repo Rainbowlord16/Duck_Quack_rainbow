@@ -1778,11 +1778,9 @@ for (const packet of bossPackets) {
             const petMult = getEquippedPetMultiplier();
             const rebirthMult = 1 + state.rebirths * 0.5 + state.voidAscensions * 5;
             const weatherMult = currentWeather.mult;
-            const feverMult = feverActive ? 3.0 : 1.0;
-            const comboMult = 1 + Math.min(2.0, comboCount * 0.02);
             const potionMult = state.potions.quack2x > 0 ? 2.0 : 1.0;
-            const adminMult = (state.adminServerMultEndsAt > Date.now()) ? state.adminServerMult : 1.0;
-            return worldMult * petMult * rebirthMult * weatherMult * feverMult * comboMult * potionMult * adminMult;
+            // Fever, combo and local visual events never change server-owned currency rewards.
+            return worldMult * petMult * rebirthMult * weatherMult * potionMult;
         }
 
         function getClickPower() {
@@ -1829,8 +1827,10 @@ for (const packet of bossPackets) {
                 }
                 state.quacks = Number(game.quacks);
                 state.lifetimeQuacks = Number(game.lifetimeQuacks);
+                if (game.gems !== undefined) state.gems = Number(game.gems);
                 if (game.rebirths !== undefined) state.rebirths = Number(game.rebirths);
                 if (game.upgrades && typeof game.upgrades === "object") state.upgrades = { ...game.upgrades };
+                if (game.potions && typeof game.potions === "object") state.potions = { ...game.potions };
                 const now = Date.now();
                 if (isManual) {
                     comboCount = now - lastClickTime < 1400 ? Math.min(100, comboCount + 1) : 1;
@@ -1844,6 +1844,7 @@ for (const packet of bossPackets) {
                     }
                     playQuackSound(0.95 + Math.random() * 0.14);
                     spawnFloatingGain("+" + formatNum(Number(game.clickPower) || 1), "#fde047");
+                    if (Number(result.gemGain) > 0) spawnFloatingGain("+" + formatNum(result.gemGain) + " GEM", "#22d3ee");
                     if (!state.isAdminAuthenticated && Math.random() < 0.0025) triggerPhotoJumpscare();
                 }
                 renderHud();
@@ -3629,8 +3630,7 @@ async function claimArcadeBread() {
             } else if (feverValue > 0) {
                 feverValue = Math.max(0, feverValue - 1.5);
             }
-            if (state.potions.quack2x > 0) state.potions.quack2x--;
-            if (state.potions.gem2x > 0) state.potions.gem2x--;
+            // Potion durations are decremented by the Worker during authoritative state refresh.
 
             // Deterministic world clock keeps weather identical across devices and reconnects.
             if (syncGlobalWeatherFromClock()) {
