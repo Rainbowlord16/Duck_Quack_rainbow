@@ -219,47 +219,64 @@ async function gameEconomyApi(req,env,id){
 }
 async function gameApi(req,env,p,u){
  const now=Math.floor(Date.now()/1000),id=p.player_id;
- if(await isCreatorPlayer(env,id)){
+ const creator=await isCreatorPlayer(env,id);
+ if(creator){
   const game=creatorGame();
   if(u.pathname==="/api/game/state"&&req.method==="GET")return reply({game});
   if(u.pathname==="/api/game/click"&&req.method==="POST"){
    if(!await limit(env,"gameclick:"+id,12,1))return reply({error:"Click rate limit reached."},429);
    return reply({game});
   }
-  if((u.pathname==="/api/game/upgrade"||u.pathname==="/api/game/rebirth")&&req.method==="POST")return reply({game});
+  if((u.pathname==="/api/game/upgrade"||u.pathname==="/api/game/rebirth"||u.pathname==="/api/game/void-ascension")&&req.method==="POST")return reply({game});
+  if(u.pathname==="/api/game/economy"&&req.method==="POST")return gameEconomyApi(req,env,id);
  }
  if(u.pathname==="/api/game/state"&&req.method==="GET")return reply({game:await loadGame(env,id)});
+ if(u.pathname==="/api/game/economy"&&req.method==="POST")return gameEconomyApi(req,env,id);
  if(u.pathname==="/api/game/click"&&req.method==="POST"){
   if(!await limit(env,"gameclick:"+id,12,1))return reply({error:"Click rate limit reached."},429);
   const g=await loadGame(env,id),gain=Math.max(1,g.clickPower);
-  const fresh=await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),updated_at=? WHERE player_id=? RETURNING quacks,lifetime_quacks,rebirths").bind(gain,GAME_CAP,gain,GAME_CAP,now,id).first();
+  const fresh=await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),updated_at=?,version=version+1 WHERE player_id=? AND version=? RETURNING quacks,lifetime_quacks,rebirths,version")
+   .bind(gain,GAME_CAP,gain,GAME_CAP,now,id,g.version).first();
+  if(!fresh)return reply({error:"Game state changed. Retry the click."},409);
   await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id).run();
-  return reply({game:{...g,quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),clickPower:gain}},200);
+  return reply({game:{...g,quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),clickPower:gain,version:Number(fresh.version)}});
  }
  if(u.pathname==="/api/game/upgrade"&&req.method==="POST"){
   if(!await limit(env,"gameupgrade:"+id,8,10))return reply({error:"Upgrade rate limit reached."},429);
-  const b=await readJson(req,512).catch(()=>null),key=b?.upgrade,def=GAME_UPGRADES[key];
+  const body=await readJson(req,512).catch(()=>null),key=body?.upgrade,def=GAME_UPGRADES[key];
   if(!def)return reply({error:"Unknown upgrade."},400);
-  const g=await loadGame(env,id),level=g.upgrades[key]||0;
-  const cost=safeInt(Math.floor(def.base*Math.pow(def.growth,level)));
+  const g=await loadGame(env,id),level=g.upgrades[key]||0,cost=safeInt(Math.floor(def.base*Math.pow(def.growth,level)));
   if(!Number.isSafeInteger(cost)||cost<1||g.quacks<cost)return reply({error:"Not enough server-verified Quacks."},409);
-  const upgrades={...g.upgrades,[key]:level+1},quacks=g.quacks-cost;
-  const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=quacks-?,upgrades_json=?,updated_at=? WHERE player_id=? AND quacks>=? AND upgrades_json=?").bind(cost,JSON.stringify(upgrades),now,id,cost,g.upgradesJson).run();
-  if(!saved.meta?.changes)return reply({error:"Game state changed. Retry the upgrade."},409);
-  return reply({game:{...g,quacks,upgrades,cps:safeInt(Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="cps"?upgrades[k]*v.val:0),0)),clickPower:safeInt(1+Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="click"?upgrades[k]*v.val:0),0))}});
+  const upgrades={...g.upgrades,[key]:level+1};
+  const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=quacks-?,upgrades_json=?,updated_at=?,version=version+1 WHERE player_id=? AND quacks>=? AND version=? RETURNING version")
+   .bind(cost,JSON.stringify(upgrades),now,id,cost,g.version).first();
+  if(!saved)return reply({error:"Game state changed. Retry the upgrade."},409);
+  return reply({game:await loadGame(env,id)});
  }
  if(u.pathname==="/api/game/rebirth"&&req.method==="POST"){
+  if(!await limit(env,"game-rebirth:"+id,4,60))return reply({error:"Rebirth is temporarily rate limited."},429);
   const g=await loadGame(env,id),required=50000*Math.pow(2.4,g.rebirths);
   if(!Number.isSafeInteger(required)||g.quacks<required)return reply({error:"Rebirth requirement not met on the server."},409);
   const rebirths=g.rebirths+1;
-  const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=0,rebirths=?,upgrades_json='{}',last_accrual=?,updated_at=? WHERE player_id=? AND rebirths=? AND quacks>=? AND upgrades_json=?").bind(rebirths,now,now,id,g.rebirths,required,g.upgradesJson).run();
-  if(!saved.meta?.changes)return reply({error:"Game state changed. Retry rebirth."},409);
+  const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=0,rebirths=?,skill_points=skill_points+1,feathers=MIN(feathers+?,?),upgrades_json='{}',last_accrual=?,updated_at=?,version=version+1 WHERE player_id=? AND rebirths=? AND quacks>=? AND version=? RETURNING version")
+   .bind(rebirths,5+rebirths,GAME_CAP,now,now,id,g.rebirths,required,g.version).first();
+  if(!saved)return reply({error:"Game state changed. Retry rebirth."},409);
   await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id).run();
-  return reply({game:{...g,quacks:0,rebirths,upgrades:{},clickPower:1,cps:0}});
+  return reply({game:await loadGame(env,id)});
+ }
+ if(u.pathname==="/api/game/void-ascension"&&req.method==="POST"){
+  if(!await limit(env,"game-void-ascension:"+id,2,60))return reply({error:"Void Ascension is temporarily rate limited."},429);
+  const g=await loadGame(env,id);
+  if(g.rebirths<10)return reply({error:"You need 10 server-verified Rebirths for Void Ascension."},409);
+  const ascensions=g.voidAscensions+1;
+  const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=0,rebirths=0,upgrades_json='{}',void_ascensions=?,shards=MIN(shards+?,?),skill_points=MIN(skill_points+5,?),last_accrual=?,updated_at=?,version=version+1 WHERE player_id=? AND rebirths>=10 AND version=? RETURNING version")
+   .bind(ascensions,25*ascensions,GAME_CAP,GAME_CAP,now,now,id,g.version).first();
+  if(!saved)return reply({error:"Game state changed. Retry Void Ascension."},409);
+  await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=0,updated_at=? WHERE player_id=?").bind(id,now,id).run();
+  return reply({game:await loadGame(env,id)});
  }
  return null;
 }
-
 
 const ADMIN_RP_ID="rainbowlord16.github.io";
 const ADMIN_ORIGIN="https://rainbowlord16.github.io";
