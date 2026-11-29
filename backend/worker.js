@@ -273,7 +273,7 @@ async function gameApi(req,env,p,u){
   if(!Number.isSafeInteger(required)||g.quacks<required)return reply({error:"Rebirth requirement not met on the server."},409);
   const rebirths=g.rebirths+1;
   const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=0,rebirths=?,skill_points=skill_points+1,feathers=MIN(feathers+?,?),upgrades_json='{}',last_accrual=?,updated_at=?,version=version+1 WHERE player_id=? AND rebirths=? AND quacks>=? AND version=? RETURNING version")
-   .bind(rebirths,5+rebirths,GAME_CAP,now,now,id,g.rebirths,required,g.version).first();
+   .bind(rebirths,safeInt(5+rebirths),GAME_CAP,now,now,id,g.rebirths,required,g.version).first();
   if(!saved)return reply({error:"Game state changed. Retry rebirth."},409);
   await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id).run();
   return reply({game:await loadGame(env,id)});
@@ -284,7 +284,7 @@ async function gameApi(req,env,p,u){
   if(g.rebirths<10)return reply({error:"You need 10 server-verified Rebirths for Void Ascension."},409);
   const ascensions=g.voidAscensions+1;
   const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=0,rebirths=0,upgrades_json='{}',void_ascensions=?,shards=MIN(shards+?,?),skill_points=MIN(skill_points+5,?),last_accrual=?,updated_at=?,version=version+1 WHERE player_id=? AND rebirths>=10 AND version=? RETURNING version")
-   .bind(ascensions,25*ascensions,GAME_CAP,GAME_CAP,now,now,id,g.version).first();
+   .bind(ascensions,safeInt(25*ascensions),GAME_CAP,GAME_CAP,now,now,id,g.version).first();
   if(!saved)return reply({error:"Game state changed. Retry Void Ascension."},409);
   await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=0,updated_at=? WHERE player_id=?").bind(id,now,id).run();
   return reply({game:await loadGame(env,id)});
