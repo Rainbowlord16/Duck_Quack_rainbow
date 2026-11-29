@@ -1816,52 +1816,41 @@ for (const packet of bossPackets) {
             setTimeout(() => el.remove(), 820);
         }
 
-        function performDuckQuack(isManual = true) {
-            // The server records each accepted click independently of browser-reported totals.
-            // Local save progression remains intact; leaderboard totals come only from this ledger.
-            if (window.DuckQuackApi && serverIdentityReady) {
-                window.DuckQuackApi.gameClick().catch(() => {
-                    serverLeaderboardStatus = "Leaderboard sync delayed";
-                });
+        async function performDuckQuack(isManual = true) {
+            if (!window.DuckQuackApi || !serverIdentityReady) {
+                if (isManual) showToast("Secure game connection required. No Quacks were added.", "error");
+                return;
             }
-            const now = Date.now();
-            if (isManual) {
-                if (now - lastClickTime < 1400) {
-                    comboCount = Math.min(100, comboCount + 1);
-                } else {
-                    comboCount = 1;
+            try {
+                const result = await window.DuckQuackApi.gameClick();
+                const game = result?.game;
+                if (!game || !Number.isSafeInteger(Number(game.quacks)) || !Number.isSafeInteger(Number(game.lifetimeQuacks))) {
+                    throw new Error("The Worker returned an invalid click result.");
                 }
-                lastClickTime = now;
-
-                if (!feverActive) {
-                    feverValue = Math.min(100, feverValue + 2.4);
-                    if (feverValue >= 100) {
-                        feverActive = true;
-                        showToast("🔥 QUACK FEVER ACTIVATED! 3.0x QUACKS!", "success");
+                state.quacks = Number(game.quacks);
+                state.lifetimeQuacks = Number(game.lifetimeQuacks);
+                if (game.rebirths !== undefined) state.rebirths = Number(game.rebirths);
+                if (game.upgrades && typeof game.upgrades === "object") state.upgrades = { ...game.upgrades };
+                const now = Date.now();
+                if (isManual) {
+                    comboCount = now - lastClickTime < 1400 ? Math.min(100, comboCount + 1) : 1;
+                    lastClickTime = now;
+                    if (!feverActive) {
+                        feverValue = Math.min(100, feverValue + 2.4);
+                        if (feverValue >= 100) {
+                            feverActive = true;
+                            showToast("QUACK FEVER ACTIVATED!", "success");
+                        }
                     }
+                    playQuackSound(0.95 + Math.random() * 0.14);
+                    spawnFloatingGain("+" + formatNum(Number(game.clickPower) || 1), "#fde047");
+                    if (!state.isAdminAuthenticated && Math.random() < 0.0025) triggerPhotoJumpscare();
                 }
+                renderHud();
+            } catch (error) {
+                serverLeaderboardStatus = "Click sync delayed";
+                if (isManual) showToast(error.message || "The server did not accept that click.", "error");
             }
-
-            let gain = getClickPower();
-            const critChance = 0.06 + (state.skills.critChance || 0) * 0.03;
-            const isCrit = Math.random() < critChance;
-            if (isCrit) gain *= 4;
-
-            state.quacks += gain;
-            state.lifetimeQuacks += gain;
-            // Gem drops are decided and credited only by the Worker click transaction.
-
-if (isManual) {
-                playQuackSound(isCrit ? 1.32 : 0.95 + Math.random() * 0.14);
-                spawnFloatingGain(isCrit ? `CRIT! +${formatNum(gain)}` : `+${formatNum(gain)}`, isCrit ? "#fb7185" : "#fde047");
-
-                // Rare cursed grind click chance for horror jumpscare
-                if (!state.isAdminAuthenticated && Math.random() < 0.0025) {
-                    triggerPhotoJumpscare();
-                }
-            }
-
-            renderHud();
         }
 
         function startHoldQuack(e) {
@@ -2020,9 +2009,7 @@ if (isManual) {
                 osc.start(now);
                 osc.stop(now + 0.34);
             }
-            const bonus = Math.max(5, Math.floor(getClickPower() * 0.4));
-            state.quacks += bonus;
-            state.lifetimeQuacks += bonus;
+            // Choir performance is cosmetic. Quack balances only change through Worker transactions.
             renderHud();
         }
 
@@ -2044,12 +2031,12 @@ if (isManual) {
            8. ROTATING SVG FORTUNE WHEEL
            ========================================================================= */
         const WHEEL_PRIZES = [
-            { label: "+5,000 Gems", color: "#06b6d4", apply: () => { state.gems += 5000; } },
-            { label: "100x Quack Burst", color: "#f59e0b", apply: () => { const b = Math.max(2500, getClickPower() * 100); state.quacks += b; state.lifetimeQuacks += b; } },
-            { label: "+50 Golden Feathers", color: "#f97316", apply: () => { state.feathers += 50; } },
-            { label: "+100 Void Shards", color: "#a855f7", apply: () => { state.shards += 100; } },
-            { label: "Instant Quack Fever", color: "#f43f5e", apply: () => { feverValue = 100; feverActive = true; } },
-            { label: "+25,000 Gems Jackpot", color: "#10b981", apply: () => { state.gems += 25000; } }
+            { label: "+5,000 Gems", color: "#06b6d4" },
+            { label: "100x Quack Burst", color: "#f59e0b" },
+            { label: "+50 Golden Feathers", color: "#f97316" },
+            { label: "+100 Void Shards", color: "#a855f7" },
+            { label: "Instant Quack Fever", color: "#f43f5e" },
+            { label: "+25,000 Gems Jackpot", color: "#10b981" }
         ];
 
         function buildSpinWheelSvgMarkup() {
@@ -2176,35 +2163,7 @@ if (isManual) {
 
         async function adminMaxOutEverything(silent = false) {
             if (!state.isAdminAuthenticated || !await requireCreatorSession(silent)) return;
-            state.quacks = 9.99e30;
-            state.lifetimeQuacks = 9.99e300;
-            state.gems = 999999999999;
-            state.rebirths = 99999;
-            state.voidAscensions = 9999;
-            state.feathers = 99999999;
-            state.shards = 99999999;
-            state.relics = 99999999;
-            state.skillPoints = 9999;
-            state.currentWorld = 21;
-            state.unlockedWorlds = WORLDS.map(w => w.id);
-            UPGRADES.forEach(u => { state.upgrades[u.id] = 999; });
-            state.skills = { clickMult: 100, cpsMult: 100, critChance: 100, gemFind: 100 };
-            state.unlockedSkins = SKINS.map(s => s.id);
-            state.unlockedHats = HATS.map(h => h.id);
-            state.unlockedVisors = VISORS.map(v => v.id);
-            state.skin = "rainbow_creator";
-            state.hat = "halo";
-            state.visor = "laser_eyes";
-            state.pets = [
-                { id: "creator_pet_1", name: "RainbowLord Omniverse Dragon", mult: 999999, level: 999, color: "#ec4899", rarity: "CREATOR" },
-                { id: "creator_pet_2", name: "Celestial Eclipse Phoenix", mult: 999999, level: 999, color: "#38bdf8", rarity: "CREATOR" },
-                { id: "creator_pet_3", name: "Abyssal Void Seraph", mult: 999999, level: 999, color: "#facc15", rarity: "CREATOR" }
-            ];
-            state.equippedPetIds = ["creator_pet_1", "creator_pet_2", "creator_pet_3"];
-            saveGame();
-            window.syncLeaderboardScore(true);
-            renderAll();
-            if (!silent) showToast("⚡ ALL STATS, WORLDS, SKINS & CREATOR PETS MAXED TO LIMIT!", "success");
+            showToast("Creator max-out now requires a server-side grant transaction. No browser-only stats were changed.", "info");
         }
 
         async function triggerAdminCommand(cmdType, customArg = "") {
@@ -2503,24 +2462,26 @@ if (isManual) {
         async function buyUpgrade(id) {
             const u = UPGRADES.find(item => item.id === id);
             if (!u) return;
-            const cost = getUpgradeCost(u, state.buyMult);
-            if (state.quacks < cost) {
-                showToast("Not enough Quacks!", "error");
+            if (!window.DuckQuackApi || !serverIdentityReady) {
+                showToast("Secure game connection required. No upgrade was purchased.", "error");
                 return;
             }
-            if (window.DuckQuackApi && serverIdentityReady) {
-                if (state.buyMult !== 1) { showToast("Use x1 purchases for verified leaderboard upgrades.", "error"); return; }
-                try { await window.DuckQuackApi.gameBuyUpgrade(id); }
-                catch (error) { showToast(error.message || "Server could not verify this upgrade.", "error"); return; }
+            if (state.buyMult !== 1) {
+                showToast("Use x1 purchases for server-verified upgrades.", "error");
+                return;
             }
-            state.quacks -= cost;
-            state.upgrades[u.id] = (state.upgrades[u.id] || 0) + state.buyMult;
-            playQuackSound(1.15);
-            saveGame();
-            renderAll();
+            try {
+                const result = await window.DuckQuackApi.gameBuyUpgrade(id);
+                if (!result?.game || !Number.isSafeInteger(Number(result.game.quacks))) throw new Error("Invalid Worker upgrade response.");
+                state.quacks = Number(result.game.quacks);
+                state.lifetimeQuacks = Number(result.game.lifetimeQuacks ?? state.lifetimeQuacks);
+                state.upgrades = { ...result.game.upgrades };
+                playQuackSound(1.15);
+                saveGame(); renderAll();
+            } catch (error) { showToast(error.message || "The server could not verify this upgrade.", "error"); }
         }
 
-                async function selectOrUnlockWorld(worldId) {
+        async function selectOrUnlockWorld(worldId) {
             const w = WORLDS.find(item => item.id === worldId);
             if (!w) return;
             if (state.unlockedWorlds.includes(worldId)) {
@@ -3652,12 +3613,7 @@ async function claimArcadeBread() {
         window.syncLeaderboardScore(true);
 
         setInterval(() => {
-            // Passive Quacks/sec
-            const cps = getCpsPower();
-            if (cps > 0) {
-                state.quacks += cps;
-                state.lifetimeQuacks += cps;
-            }
+            // Passive income is accrued by the Worker when authoritative game state is refreshed.
 
             // Auto-Tap & Auto-Hatch
             if (state.autoTap) performDuckQuack(false);
