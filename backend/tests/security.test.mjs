@@ -317,3 +317,15 @@ test("game state returns server-owned economy and inventory fields", () => {
   assert.match(worker, /redeemedCodes:parseGameJson/);
   assert.match(frontend, /applyAuthoritativeEconomy\(ownState\)/);
 });
+
+
+test("click critical hits, gem drops, passive income and potion expiry are server-calculated", () => {
+  assert.match(worker, /isCrit=randomInt\(10000\)/);
+  assert.match(worker, /gemChance=Math\.min\(0\.95/);
+  assert.match(worker, /gems=MIN\(gems\+\?,\?\)/);
+  assert.match(worker, /potions_json=\?,last_accrual/);
+  assert.match(worker, /freshBaseClick\*\(1\+\(Number\(freshSkills\.clickMult\)/);
+  assert.match(frontend, /result\.isCrit/);
+  assert.match(frontend, /Potion durations are decremented by the Worker/);
+  assert.doesNotMatch(frontend, /state\.gems\s*\+=|state\.quacks\s*\+=|state\.lifetimeQuacks\s*\+=/);
+});
