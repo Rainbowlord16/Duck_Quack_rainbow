@@ -79,7 +79,7 @@ async function loadGame(env,id){
  const baseCps=Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="cps"?levels[k]*v.val:0),0);
  const cps=safeInt(Math.floor(baseCps*(1+(Number(skills.cpsMult)||0)*0.25)*totalMult));
  const earned=safeInt(cps*elapsed),oldLast=Number(g.last_accrual||now);
- const decayedPotions={...potions,quack2x:Math.max(0,Number(potions.quack2x)||0-elapsed),gem2x:Math.max(0,Number(potions.gem2x)||0-elapsed)};
+ const decayedPotions={...potions};
  decayedPotions.quack2x=Math.max(0,(Number(potions.quack2x)||0)-elapsed);
  decayedPotions.gem2x=Math.max(0,(Number(potions.gem2x)||0)-elapsed);
  await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),potions_json=?,last_accrual=?,updated_at=?,version=version+1 WHERE player_id=? AND last_accrual=?").bind(earned,GAME_CAP,earned,GAME_CAP,JSON.stringify(decayedPotions),now,now,id,oldLast).run();
@@ -238,11 +238,13 @@ async function gameApi(req,env,p,u){
  if(u.pathname==="/api/game/click"&&req.method==="POST"){
   if(!await limit(env,"gameclick:"+id,12,1))return reply({error:"Click rate limit reached."},429);
   const g=await loadGame(env,id),gain=Math.max(1,g.clickPower);
-  const fresh=await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),updated_at=?,version=version+1 WHERE player_id=? AND version=? RETURNING quacks,lifetime_quacks,rebirths,version")
-   .bind(gain,GAME_CAP,gain,GAME_CAP,now,id,g.version).first();
+  const gemChance=Math.min(0.95,0.04+Math.max(0,Number(g.skills?.gemFind)||0)*0.015);
+  const gemGain=randomInt(10000)<Math.floor(gemChance*10000)?(Number(g.potions?.gem2x)>0?2:1)*Math.max(1,Math.floor((WORLD_MULTS[g.currentWorld-1]||1)*0.8)):0;
+  const fresh=await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),gems=MIN(gems+?,?),updated_at=?,version=version+1 WHERE player_id=? AND version=? RETURNING quacks,lifetime_quacks,rebirths,gems,version")
+   .bind(gain,GAME_CAP,gain,GAME_CAP,gemGain,GAME_CAP,now,id,g.version).first();
   if(!fresh)return reply({error:"Game state changed. Retry the click."},409);
   await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id).run();
-  return reply({game:{...g,quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),clickPower:gain,version:Number(fresh.version)}});
+  return reply({game:{...g,quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),gems:Number(fresh.gems),clickPower:gain,version:Number(fresh.version)},gemGain});
  }
  if(u.pathname==="/api/game/upgrade"&&req.method==="POST"){
   if(!await limit(env,"gameupgrade:"+id,8,10))return reply({error:"Upgrade rate limit reached."},429);
