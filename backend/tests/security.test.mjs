@@ -47,6 +47,7 @@ test("leaderboard writes come from server-validated game actions, never browser 
   assert.ok(worker.includes('/api/game/click'));
   assert.ok(worker.includes('gameclick:'));
   assert.match(worker, /gain=safeInt\(Math\.max\(1,g\.clickPower\)\*\(isCrit\?4:1\)\)/);
+  assert.match(worker, /WHERE player_id=\? RETURNING quacks,lifetime_quacks,rebirths,gems,version/);
   assert.ok(worker.includes('UPDATE leaderboard SET lifetime_quacks='));
   assert.ok(!worker.includes("body.lifetimeQuacks") && !worker.includes("body.lifetime_quacks"));
   assert.ok(worker.includes('/api/game/upgrade'));
