@@ -1849,14 +1849,9 @@ for (const packet of bossPackets) {
 
             state.quacks += gain;
             state.lifetimeQuacks += gain;
+            // Gem drops are decided and credited only by the Worker click transaction.
 
-            if (isManual && Math.random() < 0.04 + (state.skills.gemFind || 0) * 0.015) {
-                const gemGain = (state.potions.gem2x > 0 ? 2 : 1) * Math.max(1, Math.floor(state.currentWorld * 0.8));
-                state.gems += gemGain;
-                spawnFloatingGain(`+${formatNum(gemGain)} GEM`, "#22d3ee");
-            }
-
-            if (isManual) {
+if (isManual) {
                 playQuackSound(isCrit ? 1.32 : 0.95 + Math.random() * 0.14);
                 spawnFloatingGain(isCrit ? `CRIT! +${formatNum(gain)}` : `+${formatNum(gain)}`, isCrit ? "#fb7185" : "#fde047");
 
