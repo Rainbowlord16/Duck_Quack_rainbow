@@ -8,6 +8,7 @@ const gameSchema = await readFile(new URL("../migrations/0002_authoritative_game
 const adminSchema = await readFile(new URL("../migrations/0003_creator_admin.sql", import.meta.url), "utf8");
 const creatorStatsSchema = await readFile(new URL("../migrations/0004_creator_infinite_stats.sql", import.meta.url), "utf8");
 const giftSchema = await readFile(new URL("../migrations/0005_creator_gifting.sql", import.meta.url), "utf8");
+const economySchema = await readFile(new URL("../migrations/0006_authoritative_economy.sql", import.meta.url), "utf8");
 const client = await readFile(new URL("../client.js", import.meta.url), "utf8");
 const frontend = await readFile(new URL("../../index.html", import.meta.url), "utf8");
 
@@ -163,7 +164,7 @@ test("Creator game API returns capped maximum stats only for the passkey-bound p
   assert.match(worker, /FROM creator_passkeys WHERE slot=1 AND player_id=\?/);
   assert.match(worker, /function creatorGame\(\)/);
   assert.match(worker, /if\(await isCreatorPlayer\(env,id\)\)return creatorGame\(\)/);
-  assert.match(worker, /if\(await isCreatorPlayer\(env,id\)\)\{/);
+  assert.match(worker, /const creator=await isCreatorPlayer\(env,id\);\s*if\(creator\)\{/);
   assert.match(worker, /quacks:GAME_CAP,lifetimeQuacks:GAME_CAP,rebirths:GAME_CAP/);
   assert.match(worker, /upgrades,upgradesJson:JSON\.stringify\(upgrades\),clickPower:GAME_CAP,cps:GAME_CAP,creator:true/);
   assert.match(worker, /if\(\(u\.pathname==="\/api\/game\/upgrade"\|\|u\.pathname==="\/api\/game\/rebirth"\)&&req\.method==="POST"\)return reply\(\{game\}\)/);
@@ -277,4 +278,41 @@ test("frontend no longer mints Quacks, passive income, wheel prizes, or Creator 
   assert.match(frontend, /Choir performance is cosmetic/);
   assert.match(frontend, /async function toggleEquipPet\(petId\)/);
   assert.match(frontend, /requireEconomyApi\("equip-pet"/);
+});
+
+
+test("D1 owns all player economy balances, inventory, progression rewards and transaction idempotency", () => {
+  for (const column of ["gems", "feathers", "shards", "relics", "skill_points", "void_ascensions", "eggs_hatched", "digs_done", "skills_json", "potions_json", "pets_json", "equipped_pet_ids_json", "unlocked_worlds_json", "unlocked_skins_json", "unlocked_hats_json", "unlocked_visors_json", "redeemed_codes_json", "current_world", "version"]) {
+    assert.match(economySchema, new RegExp("ADD COLUMN " + column + "\\b"));
+  }
+  assert.match(economySchema, /CREATE TABLE IF NOT EXISTS game_transactions/);
+  assert.match(economySchema, /request_id TEXT PRIMARY KEY/);
+  assert.match(economySchema, /applied INTEGER NOT NULL DEFAULT 0/);
+  assert.match(worker, /async function gameEconomyApi\(req,env,id\)/);
+  assert.match(worker, /INSERT INTO game_transactions\(request_id,player_id,action,outcome_json,created_at,applied\)/);
+  assert.match(worker, /version=version\+1 WHERE player_id=\? AND version=\?/);
+  assert.match(worker, /DELETE FROM game_transactions WHERE request_id=\? AND player_id=\? AND applied=0/);
+  assert.match(worker, /SELECT player_id,action,outcome_json,applied FROM game_transactions WHERE request_id=\?/);
+});
+
+test("Worker validates all economy actions and performs rewards, purchases and inventory rolls server-side", () => {
+  for (const action of ["hatch-egg", "redeem-promo", "arcade-bread", "spin-wheel", "select-world", "buy-skin", "buy-hat", "buy-visor", "equip-pet", "upgrade-skill", "brew-potion", "excavate"]) {
+    assert.ok(worker.includes('"'+action+'"'), "missing Worker action "+action);
+  }
+  assert.match(worker, /crypto\.getRandomValues\(b\)/);
+  assert.match(worker, /PROMO_REWARDS/);
+  assert.match(worker, /EGG_CATALOG/);
+  assert.match(worker, /You need 10 server-verified Rebirths for Void Ascension/);
+  assert.match(worker, /skill_points=skill_points\+1/);
+  assert.match(worker, /feathers=MIN\(feathers\+\?/);
+  assert.match(client, /gameVoidAscension\(\)/);
+  assert.match(client, /gameEconomy\(action,payload=\{\}\)/);
+});
+
+test("game state returns server-owned economy and inventory fields", () => {
+  assert.match(worker, /gems:Number\(fresh\.gems\)\|\|0/);
+  assert.match(worker, /pets:freshPets,equippedPetIds:freshEquipped/);
+  assert.match(worker, /unlockedWorlds:parseGameJson/);
+  assert.match(worker, /redeemedCodes:parseGameJson/);
+  assert.match(frontend, /applyAuthoritativeEconomy\(ownState\)/);
 });
