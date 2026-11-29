@@ -271,10 +271,10 @@ test("frontend no longer mints Quacks, passive income, wheel prizes, or Creator 
   assert.doesNotMatch(click, /state\.quacks\s*\+=|state\.lifetimeQuacks\s*\+=/);
   const timer = frontend.slice(frontend.indexOf("setInterval(() => {", frontend.indexOf("connectGlobalMqttSync();")), frontend.indexOf("}, 1000);", frontend.indexOf("connectGlobalMqttSync();")));
   assert.doesNotMatch(timer, /state\.quacks\s*\+=|state\.lifetimeQuacks\s*\+=/);
-  assert.match(frontend, /const bonus = Math\.max\(5/);
   assert.doesNotMatch(frontend, /const WHEEL_PRIZES = \[[\s\S]{0,900}apply:/);
   const maxOut = frontend.slice(frontend.indexOf("async function adminMaxOutEverything"), frontend.indexOf("async function triggerAdminCommand"));
   assert.doesNotMatch(maxOut, /state\.(quacks|gems|rebirths|voidAscensions|feathers|shards|relics|skillPoints)\s*=/);
+  assert.match(frontend, /Choir performance is cosmetic/);
   assert.match(frontend, /async function toggleEquipPet\(petId\)/);
   assert.match(frontend, /requireEconomyApi\("equip-pet"/);
 });
