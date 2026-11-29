@@ -22,21 +22,34 @@ Cloudflare Worker + D1 + Durable Objects. The backend provides anonymous player 
 - GET /api/game/state (authenticated; accrues at most 30 seconds of server-timed idle income)
 - POST /api/game/click (authenticated; server-calculated click score, rate-limited to 12 per second)
 - POST /api/game/upgrade with { "upgrade": "beak" } (server checks the balance and fixed upgrade catalogue)
-- POST /api/game/rebirth (server checks the rebirth threshold and resets verified upgrades)
+- POST /api/game/rebirth (server checks the threshold and awards Skill Points and Feathers)
+- POST /api/game/void-ascension (server requires 10 verified Rebirths and awards Void Shards and Skill Points)
+- POST /api/game/economy (idempotent server transactions for eggs, pets, promo codes, arcade rewards, wheel spins, worlds, cosmetics, skills, potions, and excavation)
 
 ## Deploy
 
 1. Create a Cloudflare D1 database named `duck-quack`.
 2. Replace `database_id` in wrangler.toml with its ID.
 3. Set FRONTEND_ORIGIN to the exact GitHub Pages origin.
-4. Apply SQL migrations `0001_initial.sql` through `0005_creator_gifting.sql` in order to the remote D1 database. With Wrangler, run `npx wrangler d1 migrations apply duck-quack --remote`.
+4. Apply SQL migrations `0001_initial.sql` through `0006_authoritative_economy.sql` in order to the remote D1 database. With Wrangler, run `npx wrangler d1 migrations apply duck-quack --remote`.
 5. Deploy using `npx wrangler deploy`.
 
 No secret or account-specific ID is committed. The public MQTT/ntfy relays remain untrusted presentation transports.
 
-## Important limits
+## Server-authoritative economy
 
-Leaderboard totals are written only by authenticated server game actions. Browser-reported `lifetimeQuacks`, imported saves, MQTT, and ntfy are never accepted as score writes. The verified ledger awards server-calculated click power, rate-limits clicks, validates upgrade purchases against server-owned balance and a fixed catalogue, and accrues passive income using server time (capped to 30 seconds per request). This is a deliberately narrow verified scoring track: other client-only reward sources, temporary multipliers, promo rewards, arcade rewards, and admin gifts do not increase the trusted leaderboard. Existing local save totals are not imported into the trusted score because they cannot be verified. The leaderboard therefore starts counting verified progression after this deployment. Creator authentication and admin authorization remain disabled until a separate Creator-only server auth method is configured.
+D1 now owns Quacks, Gems, Feathers, Void Shards, Relics, Skill Points, Rebirths, Void Ascensions, upgrades, skills, potion timers, pets, equipped pets, unlocked worlds and cosmetics, promo redemption history, and arcade cooldowns. The browser only displays the latest Worker response.
+
+- All economy actions require an authenticated player session.
+- Reward rolls and promo-code checks happen in the Worker.
+- Economy writes use a version-checked D1 transaction and a unique request ID in `game_transactions`. A retry with the same request ID cannot grant twice.
+- Purchases validate server-owned balances, fixed catalogues, and owned inventory.
+- Clicks and passive income are calculated from server-owned upgrades, world, pets, skills, rebirths, ascensions, weather, and potion state. Gem drops are server-rolled.
+- Rebirth awards Skill Points and Feathers on the server. Void Ascension requires 10 verified Rebirths and awards Shards and Skill Points.
+- Arcade bread claims are server-rate-limited. They do not trust a client-supplied reward amount.
+- Creator balances and inventory are supplied by the passkey-bound Worker identity, never by browser flags.
+
+Existing local-only economy values are not imported into D1 because they cannot be verified. Existing players receive the migration defaults (including 50 Gems); the Worker becomes the source of truth after migration and deployment. Local save files and public MQTT/ntfy packets are not accepted as balance or inventory writes.
 
 ## Creator passkey and admin abuse events
 
@@ -54,7 +67,7 @@ This passkey authorizes the existing local visual/effect command engine and the 
 
 ## Creator infinite server-side game stats
 
-The passkey-bound Creator player is identified only by the D1 `creator_passkeys.player_id` association written after successful Creator passkey authentication. The game API returns the maximum safe integer for verified Quacks, lifetime Quacks, rebirths, click power, and passive income, plus maximum upgrade levels. Creator click, upgrade, and rebirth requests keep those stats maxed and do not spend or reset them. Other players continue through the normal rate-limited, server-validated progression path. The leaderboard separately pins the verified Creator player above ordinary entries; it does not accept a client-supplied score.
+The passkey-bound Creator player is identified only by the D1 `creator_passkeys.player_id` association written after successful Creator passkey authentication. The game API returns the maximum safe integer for Quacks, lifetime Quacks, Gems, Feathers, Shards, Relics, Skill Points, Rebirths, Void Ascensions, click power, passive income, and economy counters, plus maximum upgrade levels and Creator-owned inventory/cosmetics. Creator click, upgrade, rebirth, Void Ascension, and economy requests preserve those maximum stats and do not spend or reset them. Other players continue through the normal rate-limited, server-validated progression path. The leaderboard separately pins the verified Creator player above ordinary entries; it does not accept a client-supplied score.
 
 
 ## Leaderboard score labels
