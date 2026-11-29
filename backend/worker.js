@@ -117,7 +117,16 @@ async function gameEconomyApi(req,env,id){
   if(action==="spin-wheel")outcome.prizeIndex=randomInt(6);
   if(action==="hatch-egg"){
    const tier=EGG_CATALOG[String(body.tierId||"")];if(!tier)return reply({error:"Unknown egg tier."},400);
-   outcome.pet=tier.pets[randomInt(tier.pets.length)];
+   const pick=tier.pets[randomInt(tier.pets.length)],pet={id:"creator_pet_"+random(8),...pick,level:1};
+   game.pets.push(pet);outcome.pet=pet;
+  }
+  if(action==="select-world"){const idValue=Number(body.worldId);if(!Number.isInteger(idValue)||idValue<1||idValue>21)return reply({error:"Unknown world."},400);game.currentWorld=idValue;}
+  if(action==="buy-skin"){if(!SKIN_CATALOG[String(body.skinId||"")])return reply({error:"Unknown skin."},400);game.skin=String(body.skinId);}
+  if(action==="buy-hat"){if(!HAT_CATALOG[String(body.hatId||"")])return reply({error:"Unknown hat."},400);game.hat=String(body.hatId);}
+  if(action==="buy-visor"){if(!VISOR_CATALOG[String(body.visorId||"")])return reply({error:"Unknown visor."},400);game.visor=String(body.visorId);}
+  if(action==="equip-pet"){
+   const petId=String(body.petId||"");if(!game.pets.some(p=>p.id===petId))return reply({error:"Pet not found."},404);
+   const at=game.equippedPetIds.indexOf(petId);if(at>=0)game.equippedPetIds.splice(at,1);else if(game.equippedPetIds.length<3)game.equippedPetIds.push(petId);else return reply({error:"You can equip up to three pets."},409);
   }
   return reply({game,...outcome});
  }
