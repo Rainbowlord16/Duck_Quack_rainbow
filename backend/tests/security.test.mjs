@@ -227,3 +227,15 @@ test("Creator gifts are passkey-authorized, idempotent, rate-limited, and ledger
   assert.doesNotMatch(frontend, /Gift Gems/);
   assert.doesNotMatch(frontend, /Gift Eggs/);
 });
+
+
+test("rebirth and Void Ascension rewards are applied only from validated server progression responses", () => {
+  assert.match(frontend, /function applyAuthoritativeProgression\(game\)/);
+  assert.match(frontend, /await window\.DuckQuackApi\.gameRebirth\(\)/);
+  assert.match(frontend, /await window\.DuckQuackApi\.gameVoidAscension\(\)/);
+  assert.match(frontend, /Secure game connection required/);
+  assert.match(client, /gameVoidAscension\(\)\{return call\("\/api\/game\/void-ascension"/);
+  const rebirth = frontend.slice(frontend.indexOf("async function doRebirth()"), frontend.indexOf("async function redeemPromoCode()"));
+  assert.doesNotMatch(rebirth, /state\.skillPoints\+\+|state\.feathers\s*\+=|state\.shards\s*\+=|state\.voidAscensions\+\+/);
+  assert.match(rebirth, /applyAuthoritativeProgression\(result\.game\)/);
+});
