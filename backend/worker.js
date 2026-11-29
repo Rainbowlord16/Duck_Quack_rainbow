@@ -79,7 +79,10 @@ async function loadGame(env,id){
  const baseCps=Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="cps"?levels[k]*v.val:0),0);
  const cps=safeInt(Math.floor(baseCps*(1+(Number(skills.cpsMult)||0)*0.25)*totalMult));
  const earned=safeInt(cps*elapsed),oldLast=Number(g.last_accrual||now);
- await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),last_accrual=?,updated_at=?,version=version+1 WHERE player_id=? AND last_accrual=?").bind(earned,GAME_CAP,earned,GAME_CAP,now,now,id,oldLast).run();
+ const decayedPotions={...potions,quack2x:Math.max(0,Number(potions.quack2x)||0-elapsed),gem2x:Math.max(0,Number(potions.gem2x)||0-elapsed)};
+ decayedPotions.quack2x=Math.max(0,(Number(potions.quack2x)||0)-elapsed);
+ decayedPotions.gem2x=Math.max(0,(Number(potions.gem2x)||0)-elapsed);
+ await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),potions_json=?,last_accrual=?,updated_at=?,version=version+1 WHERE player_id=? AND last_accrual=?").bind(earned,GAME_CAP,earned,GAME_CAP,JSON.stringify(decayedPotions),now,now,id,oldLast).run();
  const fresh=await env.DB.prepare("SELECT * FROM player_game_state WHERE player_id=?").bind(id).first();
  let freshUpgrades={};try{freshUpgrades=JSON.parse(fresh.upgrades_json||"{}");}catch{}
  const freshLevels={};for(const k of Object.keys(GAME_UPGRADES))freshLevels[k]=Math.max(0,Math.min(100000,Math.floor(Number(freshUpgrades[k])||0)));
