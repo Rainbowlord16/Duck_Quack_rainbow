@@ -254,3 +254,12 @@ test("economy rewards and purchases are routed through the idempotent Worker tra
   assert.match(frontend, /async function claimArcadeBread\(\)/);
   assert.match(frontend, /async function spinPrizeWheel\(\)/);
 });
+
+test("Creator economy event broadcasts cannot mint local balances or inventory", () => {
+  const start = frontend.indexOf('} else if (["RAIN_GEMS"');
+  const end = frontend.indexOf('} else if (type === "MAX_FEVER")', start);
+  assert.ok(start >= 0 && end > start);
+  const block = frontend.slice(start, end);
+  assert.match(block, /secure Worker grant service/);
+  assert.doesNotMatch(block, /state\.(gems|quacks|lifetimeQuacks|pets|rebirths|voidAscensions|unlockedWorlds)\s*(\+|=|\.)/);
+});
