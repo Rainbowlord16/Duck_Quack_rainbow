@@ -34,9 +34,31 @@ async function isCreatorPlayer(env,id){
  const row=await env.DB.prepare("SELECT 1 AS creator FROM creator_passkeys WHERE slot=1 AND player_id=? LIMIT 1").bind(id).first();
  return Boolean(row);
 }
+function parseGameJson(value,fallback){try{const parsed=JSON.parse(value);return parsed&&typeof parsed==="object"?parsed:fallback;}catch{return fallback;}}
+const WORLD_MULTS=[1,2,4,8,16,32,64,130,260,550,1100,2400,5000,11000,24000,52000,115000,250000,550000,1200000,3000000];
+const WORLD_COSTS=[0,2500,25000,180000,1500000,14000000,120000000,1100000000,9500000000,85000000000,750000000000,6500000000000,55000000000000,480000000000000,4200000000000000,GAME_CAP,GAME_CAP,GAME_CAP,GAME_CAP,GAME_CAP,GAME_CAP];
+const WEATHER_MULTS=[1,1.5,2,2.5,3.5];
+const EGG_CATALOG={
+ basic:{cost:100,currency:"quacks",pets:[{name:"Pond Duckling",mult:1.15,color:"#facc15",rarity:"Common"},{name:"Blue Mallard",mult:1.35,color:"#38bdf8",rarity:"Uncommon"},{name:"Rubber Ducky",mult:1.65,color:"#fb923c",rarity:"Rare"}]},
+ cyber:{cost:250,currency:"gems",pets:[{name:"Holo Duck",mult:2.5,color:"#22d3ee",rarity:"Rare"},{name:"Mecha Goose",mult:4.5,color:"#a855f7",rarity:"Epic"},{name:"Glitch Phoenix",mult:9,color:"#f43f5e",rarity:"Legendary"}]},
+ void:{cost:5000,currency:"gems",pets:[{name:"Astral Swan",mult:18,color:"#818cf8",rarity:"Epic"},{name:"Void Seraph",mult:35,color:"#c084fc",rarity:"Mythic"},{name:"Chronos Dragon",mult:65,color:"#fbbf24",rarity:"Secret"}]}
+};
+const PROMO_REWARDS={
+ QUACK2026:{gems:500,quacks:10000},DUCKLORD:{gems:1500,feathers:25},RAINBOW16:{gems:5000,shards:50},
+ MEGABREAD:{quacks:250000,gems:800},VOIDDUCK:{shards:120,relics:15},OMNIVERSE:{gems:12000,feathers:100}
+};
+const SKIN_CATALOG={classic:{cost:0},cyber:{cost:500},golden:{cost:2500},void:{cost:10000},emerald:{cost:25000},rainbow_creator:{cost:0,creator:true},obsidian_creator:{cost:0,creator:true},supernova_creator:{cost:0,creator:true}};
+const HAT_CATALOG={none:{cost:0},crown:{cost:300},wizard:{cost:1200},halo:{cost:0,creator:true}};
+const VISOR_CATALOG={none:{cost:0},shades:{cost:250},cyber_visor:{cost:1500},laser_eyes:{cost:0,creator:true}};
+function randomInt(max){const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]%max;}
 function creatorGame(){
  const upgrades=Object.fromEntries(Object.keys(GAME_UPGRADES).map(key=>[key,100000]));
- return {quacks:GAME_CAP,lifetimeQuacks:GAME_CAP,rebirths:GAME_CAP,upgrades,upgradesJson:JSON.stringify(upgrades),clickPower:GAME_CAP,cps:GAME_CAP,creator:true};
+ const pets=[{id:"creator_pet_1",name:"RainbowLord Omniverse Dragon",mult:999999,level:999,color:"#ec4899",rarity:"CREATOR"},{id:"creator_pet_2",name:"Celestial Eclipse Phoenix",mult:999999,level:999,color:"#38bdf8",rarity:"CREATOR"},{id:"creator_pet_3",name:"Abyssal Void Seraph",mult:999999,level:999,color:"#facc15",rarity:"CREATOR"}];
+ return {quacks:GAME_CAP,lifetimeQuacks:GAME_CAP,rebirths:GAME_CAP,upgrades,upgradesJson:JSON.stringify(upgrades),clickPower:GAME_CAP,cps:GAME_CAP,
+ gems:GAME_CAP,feathers:GAME_CAP,shards:GAME_CAP,relics:GAME_CAP,skillPoints:GAME_CAP,voidAscensions:GAME_CAP,eggsHatched:GAME_CAP,digsDone:GAME_CAP,
+ skills:{clickMult:100,cpsMult:100,critChance:100,gemFind:100},potions:{quack2x:999999,gem2x:999999},pets,equippedPetIds:pets.map(p=>p.id),
+ unlockedWorlds:WORLD_MULTS.map((_,i)=>i+1),unlockedSkins:Object.keys(SKIN_CATALOG),unlockedHats:Object.keys(HAT_CATALOG),unlockedVisors:Object.keys(VISOR_CATALOG),
+ redeemedCodes:Object.keys(PROMO_REWARDS),currentWorld:21,skin:"rainbow_creator",hat:"halo",visor:"laser_eyes",arcadeClaimedAt:0,version:0,creator:true};
 }
 async function loadGame(env,id){
  if(await isCreatorPlayer(env,id))return creatorGame();
@@ -45,20 +67,39 @@ async function loadGame(env,id){
  let g=await env.DB.prepare("SELECT * FROM player_game_state WHERE player_id=?").bind(id).first();
  let upgrades={};try{upgrades=JSON.parse(g.upgrades_json||"{}");}catch{}
  const levels={};for(const [k,v] of Object.entries(GAME_UPGRADES))levels[k]=Math.max(0,Math.min(100000,Math.floor(Number(upgrades[k])||0)));
+ const skills=parseGameJson(g.skills_json,{clickMult:0,cpsMult:0,critChance:0,gemFind:0});
+ const potions=parseGameJson(g.potions_json,{quack2x:0,gem2x:0});
+ const pets=parseGameJson(g.pets_json,[]),equipped=parseGameJson(g.equipped_pet_ids_json,[]);
+ const unlockedWorlds=parseGameJson(g.unlocked_worlds_json,[1]);
+ const currentWorld=Math.max(1,Math.min(21,Number(g.current_world)||1));
+ const petMult=equipped.reduce((n,pid)=>{const pet=pets.find(p=>p.id===pid);return n+(pet?Math.max(0,(Number(pet.mult)-1)*(1+(Number(pet.level||1)-1)*0.25)):0);},1);
+ const slot=Math.floor(now/45)%WEATHER_MULTS.length,weather=WEATHER_MULTS[slot];
+ const totalMult=WORLD_MULTS[currentWorld-1]*petMult*(1+(Number(g.rebirths)||0)*0.5+(Number(g.void_ascensions)||0)*5)*weather*(Number(potions.quack2x)>0?2:1);
  const elapsed=Math.max(0,Math.min(30,now-Number(g.last_accrual||now)));
- let cps=0;for(const [k,v] of Object.entries(GAME_UPGRADES))if(v.type==="cps")cps+=levels[k]*v.val;
+ const baseCps=Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="cps"?levels[k]*v.val:0),0);
+ const cps=safeInt(Math.floor(baseCps*(1+(Number(skills.cpsMult)||0)*0.25)*totalMult));
  const earned=safeInt(cps*elapsed),oldLast=Number(g.last_accrual||now);
- if(earned>0){
-  await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),last_accrual=?,updated_at=? WHERE player_id=? AND last_accrual=?").bind(earned,GAME_CAP,earned,GAME_CAP,now,now,id,oldLast).run();
- }else{
-  await env.DB.prepare("UPDATE player_game_state SET last_accrual=?,updated_at=? WHERE player_id=? AND last_accrual=?").bind(now,now,id,oldLast).run();
- }
- const fresh=await env.DB.prepare("SELECT quacks,lifetime_quacks,rebirths,upgrades_json FROM player_game_state WHERE player_id=?").bind(id).first();
+ await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),last_accrual=?,updated_at=?,version=version+1 WHERE player_id=? AND last_accrual=?").bind(earned,GAME_CAP,earned,GAME_CAP,now,now,id,oldLast).run();
+ const fresh=await env.DB.prepare("SELECT * FROM player_game_state WHERE player_id=?").bind(id).first();
  let freshUpgrades={};try{freshUpgrades=JSON.parse(fresh.upgrades_json||"{}");}catch{}
  const freshLevels={};for(const k of Object.keys(GAME_UPGRADES))freshLevels[k]=Math.max(0,Math.min(100000,Math.floor(Number(freshUpgrades[k])||0)));
- const freshCps=safeInt(Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="cps"?freshLevels[k]*v.val:0),0));
+ const freshSkills=parseGameJson(fresh.skills_json,{clickMult:0,cpsMult:0,critChance:0,gemFind:0});
+ const freshPotions=parseGameJson(fresh.potions_json,{quack2x:0,gem2x:0});
+ const freshPets=parseGameJson(fresh.pets_json,[]),freshEquipped=parseGameJson(fresh.equipped_pet_ids_json,[]);
+ const freshWorld=Math.max(1,Math.min(21,Number(fresh.current_world)||1));
+ const freshPetMult=freshEquipped.reduce((n,pid)=>{const pet=freshPets.find(p=>p.id===pid);return n+(pet?Math.max(0,(Number(pet.mult)-1)*(1+(Number(pet.level||1)-1)*0.25)):0);},1);
+ const freshTotal=WORLD_MULTS[freshWorld-1]*freshPetMult*(1+(Number(fresh.rebirths)||0)*0.5+(Number(fresh.void_ascensions)||0)*5)*weather*(Number(freshPotions.quack2x)>0?2:1);
+ const freshBaseCps=Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="cps"?freshLevels[k]*v.val:0),0);
+ const freshBaseClick=1+Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="click"?freshLevels[k]*v.val:0),0);
  if(earned>0)await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id).run();
- return {quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),rebirths:Number(fresh.rebirths)||0,upgrades:freshLevels,upgradesJson:fresh.upgrades_json,clickPower:safeInt(1+Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="click"?freshLevels[k]*v.val:0),0)),cps:freshCps};
+ return {quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),rebirths:Number(fresh.rebirths)||0,upgrades:freshLevels,upgradesJson:fresh.upgrades_json,
+ clickPower:safeInt(Math.floor(freshBaseClick*(1+(Number(freshSkills.clickMult)||0)*0.2)*freshTotal)),
+ cps:safeInt(Math.floor(freshBaseCps*(1+(Number(freshSkills.cpsMult)||0)*0.25)*freshTotal)),
+ gems:Number(fresh.gems)||0,feathers:Number(fresh.feathers)||0,shards:Number(fresh.shards)||0,relics:Number(fresh.relics)||0,skillPoints:Number(fresh.skill_points)||0,voidAscensions:Number(fresh.void_ascensions)||0,
+ eggsHatched:Number(fresh.eggs_hatched)||0,digsDone:Number(fresh.digs_done)||0,skills:freshSkills,potions:freshPotions,pets:freshPets,equippedPetIds:freshEquipped,
+ unlockedWorlds:parseGameJson(fresh.unlocked_worlds_json,[1]),unlockedSkins:parseGameJson(fresh.unlocked_skins_json,["classic"]),unlockedHats:parseGameJson(fresh.unlocked_hats_json,["none"]),
+ unlockedVisors:parseGameJson(fresh.unlocked_visors_json,["none"]),redeemedCodes:parseGameJson(fresh.redeemed_codes_json,[]),currentWorld:freshWorld,
+ skin:fresh.skin||"classic",hat:fresh.hat||"none",visor:fresh.visor||"none",arcadeClaimedAt:Number(fresh.arcade_claimed_at)||0,version:Number(fresh.version)||0};
 }
 async function gameApi(req,env,p,u){
  const now=Math.floor(Date.now()/1000),id=p.player_id;
