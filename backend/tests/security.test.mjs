@@ -239,3 +239,18 @@ test("rebirth and Void Ascension rewards are applied only from validated server 
   assert.doesNotMatch(rebirth, /state\.skillPoints\+\+|state\.feathers\s*\+=|state\.shards\s*\+=|state\.voidAscensions\+\+/);
   assert.match(rebirth, /applyAuthoritativeProgression\(result\.game\)/);
 });
+
+
+test("economy rewards and purchases are routed through the idempotent Worker transaction adapter", () => {
+  assert.match(client, /gameEconomy\(action,payload=\{\}\).*\/api\/game\/economy/);
+  for (const action of ["hatch-egg", "redeem-promo", "arcade-bread", "spin-wheel", "unlock-world", "buy-skin", "buy-hat", "buy-visor", "upgrade-skill", "brew-potion", "excavate"]) {
+    assert.ok(frontend.includes('"'+action+'"'), "missing Worker economy action: "+action);
+  }
+  assert.match(frontend, /function applyAuthoritativeEconomy\(result\)/);
+  assert.match(frontend, /Secure game connection required\. No local reward was applied/);
+  assert.doesNotMatch(frontend, /const roll = Math\.random\(\);[\s\S]{0,300}state\.pets\.push/);
+  assert.doesNotMatch(frontend, /state\.gems \+= gemGain/);
+  assert.match(frontend, /async function redeemPromoCode\(\)/);
+  assert.match(frontend, /async function claimArcadeBread\(\)/);
+  assert.match(frontend, /async function spinPrizeWheel\(\)/);
+});
