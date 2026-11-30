@@ -83,3 +83,4 @@ The leaderboard API returns both current server-verified Quacks from `player_gam
 - The Worker resolves the Creator from the D1 passkey binding, rejects banned or missing recipients and self-gifts, rate-limits grants, and applies the balance update with an idempotent D1 batch.
 - Every grant is recorded in `gift_transactions`; retries with the same request ID cannot apply the grant twice.
 - The Gift Plaza currently grants Quacks only. The ordinary player economy now has server-owned Gems, Eggs, pets, and inventory, but gifting those resources remains disabled until dedicated Creator grant actions are added. Local browser values are never trusted for gifting.
+All the best!
