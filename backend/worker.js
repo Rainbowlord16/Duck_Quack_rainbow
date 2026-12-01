@@ -34,9 +34,31 @@ async function isCreatorPlayer(env,id){
  const row=await env.DB.prepare("SELECT 1 AS creator FROM creator_passkeys WHERE slot=1 AND player_id=? LIMIT 1").bind(id).first();
  return Boolean(row);
 }
+function parseGameJson(value,fallback){try{const parsed=JSON.parse(value);return parsed&&typeof parsed==="object"?parsed:fallback;}catch{return fallback;}}
+const WORLD_MULTS=[1,2,4,8,16,32,64,130,260,550,1100,2400,5000,11000,24000,52000,115000,250000,550000,1200000,3000000];
+const WORLD_COSTS=[0,2500,25000,180000,1500000,14000000,120000000,1100000000,9500000000,85000000000,750000000000,6500000000000,55000000000000,480000000000000,4200000000000000,GAME_CAP,GAME_CAP,GAME_CAP,GAME_CAP,GAME_CAP,GAME_CAP];
+const WEATHER_MULTS=[1,1.5,2,2.5,3.5];
+const EGG_CATALOG={
+ basic:{cost:100,currency:"quacks",pets:[{name:"Pond Duckling",mult:1.15,color:"#facc15",rarity:"Common"},{name:"Blue Mallard",mult:1.35,color:"#38bdf8",rarity:"Uncommon"},{name:"Rubber Ducky",mult:1.65,color:"#fb923c",rarity:"Rare"}]},
+ cyber:{cost:250,currency:"gems",pets:[{name:"Holo Duck",mult:2.5,color:"#22d3ee",rarity:"Rare"},{name:"Mecha Goose",mult:4.5,color:"#a855f7",rarity:"Epic"},{name:"Glitch Phoenix",mult:9,color:"#f43f5e",rarity:"Legendary"}]},
+ void:{cost:5000,currency:"gems",pets:[{name:"Astral Swan",mult:18,color:"#818cf8",rarity:"Epic"},{name:"Void Seraph",mult:35,color:"#c084fc",rarity:"Mythic"},{name:"Chronos Dragon",mult:65,color:"#fbbf24",rarity:"Secret"}]}
+};
+const PROMO_REWARDS={
+ QUACK2026:{gems:500,quacks:10000},DUCKLORD:{gems:1500,feathers:25},RAINBOW16:{gems:5000,shards:50},
+ MEGABREAD:{quacks:250000,gems:800},VOIDDUCK:{shards:120,relics:15},OMNIVERSE:{gems:12000,feathers:100}
+};
+const SKIN_CATALOG={classic:{cost:0},cyber:{cost:500},golden:{cost:2500},void:{cost:10000},emerald:{cost:25000},rainbow_creator:{cost:0,creator:true},obsidian_creator:{cost:0,creator:true},supernova_creator:{cost:0,creator:true}};
+const HAT_CATALOG={none:{cost:0},crown:{cost:300},wizard:{cost:1200},halo:{cost:0,creator:true}};
+const VISOR_CATALOG={none:{cost:0},shades:{cost:250},cyber_visor:{cost:1500},laser_eyes:{cost:0,creator:true}};
+function randomInt(max){const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]%max;}
 function creatorGame(){
  const upgrades=Object.fromEntries(Object.keys(GAME_UPGRADES).map(key=>[key,100000]));
- return {quacks:GAME_CAP,lifetimeQuacks:GAME_CAP,rebirths:GAME_CAP,upgrades,upgradesJson:JSON.stringify(upgrades),clickPower:GAME_CAP,cps:GAME_CAP,creator:true};
+ const pets=[{id:"creator_pet_1",name:"RainbowLord Omniverse Dragon",mult:999999,level:999,color:"#ec4899",rarity:"CREATOR"},{id:"creator_pet_2",name:"Celestial Eclipse Phoenix",mult:999999,level:999,color:"#38bdf8",rarity:"CREATOR"},{id:"creator_pet_3",name:"Abyssal Void Seraph",mult:999999,level:999,color:"#facc15",rarity:"CREATOR"}];
+ return {quacks:GAME_CAP,lifetimeQuacks:GAME_CAP,rebirths:GAME_CAP,upgrades,upgradesJson:JSON.stringify(upgrades),clickPower:GAME_CAP,cps:GAME_CAP,
+ gems:GAME_CAP,feathers:GAME_CAP,shards:GAME_CAP,relics:GAME_CAP,skillPoints:GAME_CAP,voidAscensions:GAME_CAP,eggsHatched:GAME_CAP,digsDone:GAME_CAP,
+ skills:{clickMult:100,cpsMult:100,critChance:100,gemFind:100},potions:{quack2x:999999,gem2x:999999},pets,equippedPetIds:pets.map(p=>p.id),
+ unlockedWorlds:WORLD_MULTS.map((_,i)=>i+1),unlockedSkins:Object.keys(SKIN_CATALOG),unlockedHats:Object.keys(HAT_CATALOG),unlockedVisors:Object.keys(VISOR_CATALOG),
+ redeemedCodes:Object.keys(PROMO_REWARDS),currentWorld:21,skin:"rainbow_creator",hat:"halo",visor:"laser_eyes",arcadeClaimedAt:0,version:0,creator:true};
 }
 async function loadGame(env,id){
  if(await isCreatorPlayer(env,id))return creatorGame();
@@ -45,64 +67,233 @@ async function loadGame(env,id){
  let g=await env.DB.prepare("SELECT * FROM player_game_state WHERE player_id=?").bind(id).first();
  let upgrades={};try{upgrades=JSON.parse(g.upgrades_json||"{}");}catch{}
  const levels={};for(const [k,v] of Object.entries(GAME_UPGRADES))levels[k]=Math.max(0,Math.min(100000,Math.floor(Number(upgrades[k])||0)));
+ const skills=parseGameJson(g.skills_json,{clickMult:0,cpsMult:0,critChance:0,gemFind:0});
+ const potions=parseGameJson(g.potions_json,{quack2x:0,gem2x:0});
+ const pets=parseGameJson(g.pets_json,[]),equipped=parseGameJson(g.equipped_pet_ids_json,[]);
+ const unlockedWorlds=parseGameJson(g.unlocked_worlds_json,[1]);
+ const currentWorld=Math.max(1,Math.min(21,Number(g.current_world)||1));
+ const petMult=equipped.reduce((n,pid)=>{const pet=pets.find(p=>p.id===pid);return n+(pet?Math.max(0,(Number(pet.mult)-1)*(1+(Number(pet.level||1)-1)*0.25)):0);},1);
+ const slot=Math.floor(now/45)%WEATHER_MULTS.length,weather=WEATHER_MULTS[slot];
+ const totalMult=WORLD_MULTS[currentWorld-1]*petMult*(1+(Number(g.rebirths)||0)*0.5+(Number(g.void_ascensions)||0)*5)*weather*(Number(potions.quack2x)>0?2:1);
  const elapsed=Math.max(0,Math.min(30,now-Number(g.last_accrual||now)));
- let cps=0;for(const [k,v] of Object.entries(GAME_UPGRADES))if(v.type==="cps")cps+=levels[k]*v.val;
+ const baseCps=Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="cps"?levels[k]*v.val:0),0);
+ const cps=safeInt(Math.floor(baseCps*(1+(Number(skills.cpsMult)||0)*0.25)*totalMult));
  const earned=safeInt(cps*elapsed),oldLast=Number(g.last_accrual||now);
- if(earned>0){
-  await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),last_accrual=?,updated_at=? WHERE player_id=? AND last_accrual=?").bind(earned,GAME_CAP,earned,GAME_CAP,now,now,id,oldLast).run();
- }else{
-  await env.DB.prepare("UPDATE player_game_state SET last_accrual=?,updated_at=? WHERE player_id=? AND last_accrual=?").bind(now,now,id,oldLast).run();
- }
- const fresh=await env.DB.prepare("SELECT quacks,lifetime_quacks,rebirths,upgrades_json FROM player_game_state WHERE player_id=?").bind(id).first();
+ const decayedPotions={...potions};
+ decayedPotions.quack2x=Math.max(0,(Number(potions.quack2x)||0)-elapsed);
+ decayedPotions.gem2x=Math.max(0,(Number(potions.gem2x)||0)-elapsed);
+ await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),potions_json=?,last_accrual=?,updated_at=?,version=version+1 WHERE player_id=? AND last_accrual=?").bind(earned,GAME_CAP,earned,GAME_CAP,JSON.stringify(decayedPotions),now,now,id,oldLast).run();
+ const fresh=await env.DB.prepare("SELECT * FROM player_game_state WHERE player_id=?").bind(id).first();
  let freshUpgrades={};try{freshUpgrades=JSON.parse(fresh.upgrades_json||"{}");}catch{}
  const freshLevels={};for(const k of Object.keys(GAME_UPGRADES))freshLevels[k]=Math.max(0,Math.min(100000,Math.floor(Number(freshUpgrades[k])||0)));
- const freshCps=safeInt(Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="cps"?freshLevels[k]*v.val:0),0));
+ const freshSkills=parseGameJson(fresh.skills_json,{clickMult:0,cpsMult:0,critChance:0,gemFind:0});
+ const freshPotions=parseGameJson(fresh.potions_json,{quack2x:0,gem2x:0});
+ const freshPets=parseGameJson(fresh.pets_json,[]),freshEquipped=parseGameJson(fresh.equipped_pet_ids_json,[]);
+ const freshWorld=Math.max(1,Math.min(21,Number(fresh.current_world)||1));
+ const freshPetMult=freshEquipped.reduce((n,pid)=>{const pet=freshPets.find(p=>p.id===pid);return n+(pet?Math.max(0,(Number(pet.mult)-1)*(1+(Number(pet.level||1)-1)*0.25)):0);},1);
+ const freshTotal=WORLD_MULTS[freshWorld-1]*freshPetMult*(1+(Number(fresh.rebirths)||0)*0.5+(Number(fresh.void_ascensions)||0)*5)*weather*(Number(freshPotions.quack2x)>0?2:1);
+ const freshBaseCps=Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="cps"?freshLevels[k]*v.val:0),0);
+ const freshBaseClick=1+Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="click"?freshLevels[k]*v.val:0),0);
  if(earned>0)await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id).run();
- return {quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),rebirths:Number(fresh.rebirths)||0,upgrades:freshLevels,upgradesJson:fresh.upgrades_json,clickPower:safeInt(1+Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="click"?freshLevels[k]*v.val:0),0)),cps:freshCps};
+ return {quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),rebirths:Number(fresh.rebirths)||0,upgrades:freshLevels,upgradesJson:fresh.upgrades_json,
+ clickPower:safeInt(Math.floor(freshBaseClick*(1+(Number(freshSkills.clickMult)||0)*0.2)*freshTotal)),
+ cps:safeInt(Math.floor(freshBaseCps*(1+(Number(freshSkills.cpsMult)||0)*0.25)*freshTotal)),
+ gems:Number(fresh.gems)||0,feathers:Number(fresh.feathers)||0,shards:Number(fresh.shards)||0,relics:Number(fresh.relics)||0,skillPoints:Number(fresh.skill_points)||0,voidAscensions:Number(fresh.void_ascensions)||0,
+ eggsHatched:Number(fresh.eggs_hatched)||0,digsDone:Number(fresh.digs_done)||0,skills:freshSkills,potions:freshPotions,pets:freshPets,equippedPetIds:freshEquipped,
+ unlockedWorlds:parseGameJson(fresh.unlocked_worlds_json,[1]),unlockedSkins:parseGameJson(fresh.unlocked_skins_json,["classic"]),unlockedHats:parseGameJson(fresh.unlocked_hats_json,["none"]),
+ unlockedVisors:parseGameJson(fresh.unlocked_visors_json,["none"]),redeemedCodes:parseGameJson(fresh.redeemed_codes_json,[]),currentWorld:freshWorld,
+ skin:fresh.skin||"classic",hat:fresh.hat||"none",visor:fresh.visor||"none",arcadeClaimedAt:Number(fresh.arcade_claimed_at)||0,version:Number(fresh.version)||0};
+}
+async function gameEconomyApi(req,env,id){
+ const body=await readJson(req,2048).catch(()=>null);
+ const action=String(body?.action||"");
+ const requestId=String(body?.requestId||"");
+ const allowed=new Set(["hatch-egg","redeem-promo","arcade-bread","spin-wheel","select-world","buy-skin","buy-hat","buy-visor","equip-pet","upgrade-skill","brew-potion","excavate"]);
+ if(!allowed.has(action))return reply({error:"Unknown economy action."},400);
+ if(!/^[A-Za-z0-9_-]{16,80}$/.test(requestId))return reply({error:"A valid transaction request ID is required."},400);
+ const creator=await isCreatorPlayer(env,id);
+ if(creator){
+  const game=creatorGame(),outcome={};
+  if(action==="spin-wheel")outcome.prizeIndex=randomInt(6);
+  if(action==="hatch-egg"){
+   const tier=EGG_CATALOG[String(body.tierId||"")];if(!tier)return reply({error:"Unknown egg tier."},400);
+   const pick=tier.pets[randomInt(tier.pets.length)],pet={id:"creator_pet_"+random(8),...pick,level:1};
+   game.pets.push(pet);outcome.pet=pet;
+  }
+  if(action==="select-world"){const idValue=Number(body.worldId);if(!Number.isInteger(idValue)||idValue<1||idValue>21)return reply({error:"Unknown world."},400);game.currentWorld=idValue;}
+  if(action==="buy-skin"){if(!SKIN_CATALOG[String(body.skinId||"")])return reply({error:"Unknown skin."},400);game.skin=String(body.skinId);}
+  if(action==="buy-hat"){if(!HAT_CATALOG[String(body.hatId||"")])return reply({error:"Unknown hat."},400);game.hat=String(body.hatId);}
+  if(action==="buy-visor"){if(!VISOR_CATALOG[String(body.visorId||"")])return reply({error:"Unknown visor."},400);game.visor=String(body.visorId);}
+  if(action==="equip-pet"){
+   const petId=String(body.petId||"");if(!game.pets.some(p=>p.id===petId))return reply({error:"Pet not found."},404);
+   const at=game.equippedPetIds.indexOf(petId);if(at>=0)game.equippedPetIds.splice(at,1);else if(game.equippedPetIds.length<3)game.equippedPetIds.push(petId);else return reply({error:"You can equip up to three pets."},409);
+  }
+  return reply({game,...outcome});
+ }
+ const prior=await env.DB.prepare("SELECT player_id,action,outcome_json,applied FROM game_transactions WHERE request_id=?").bind(requestId).first();
+ if(prior){
+  if(prior.player_id!==id||prior.action!==action)return reply({error:"Transaction request ID was already used."},409);
+  if(!prior.applied)return reply({error:"Transaction is still processing. Retry shortly with the same request ID."},409);
+  const game=await loadGame(env,id);
+  return reply({game,...parseGameJson(prior.outcome_json,{})});
+ }
+ const max=action==="arcade-bread"?1:action==="spin-wheel"?5:action==="hatch-egg"?8:10;
+ const seconds=action==="arcade-bread"?60:10;
+ if(!await limit(env,"game-economy:"+id+":"+action,max,seconds))return reply({error:"That game action is temporarily rate limited."},429);
+ const game=await loadGame(env,id),next={...game};
+ next.skills={...game.skills};next.potions={...game.potions};next.pets=game.pets.map(p=>({...p}));
+ next.equippedPetIds=game.equippedPetIds.slice();next.unlockedWorlds=game.unlockedWorlds.slice();
+ next.unlockedSkins=game.unlockedSkins.slice();next.unlockedHats=game.unlockedHats.slice();next.unlockedVisors=game.unlockedVisors.slice();next.redeemedCodes=game.redeemedCodes.slice();
+ const outcome={};let error="";
+ const requireFunds=(field,amount,label)=>{if(Number(next[field])<amount)error="Not enough server-verified "+label+".";else next[field]-=amount;};
+ if(action==="hatch-egg"){
+  const tier=EGG_CATALOG[String(body.tierId||"")];if(!tier)return reply({error:"Unknown egg tier."},400);
+  requireFunds(tier.currency,tier.cost,tier.currency==="quacks"?"Quacks":"Gems");
+  if(!error){const roll=randomInt(100),index=roll<62?0:roll<90?1:2,p=tier.pets[index],pet={id:"pet_"+random(12),...p,level:1};next.pets.push(pet);next.eggsHatched++;if(next.equippedPetIds.length<3)next.equippedPetIds.push(pet.id);outcome.pet=pet;}
+ }else if(action==="redeem-promo"){
+  const code=String(body.code||"").trim().toUpperCase(),reward=PROMO_REWARDS[code];
+  if(!reward)return reply({error:"Invalid promo code."},400);
+  if(next.redeemedCodes.includes(code))return reply({error:"Promo code already redeemed."},409);
+  next.redeemedCodes.push(code);
+  for(const key of ["quacks","gems","feathers","shards","relics"])if(reward[key])next[key]=safeInt(Number(next[key]||0)+reward[key]);
+  outcome.message="Redeemed "+code+" successfully!";
+ }else if(action==="arcade-bread"){
+  const now=Math.floor(Date.now()/1000);
+  if(now-Number(game.arcadeClaimedAt||0)<60)return reply({error:"Golden Loaf can be claimed once per minute."},429);
+  const reward=Math.max(500,Math.min(GAME_CAP,Number(game.clickPower)||1)*25);
+  next.quacks=safeInt(next.quacks+reward);next.lifetimeQuacks=safeInt(next.lifetimeQuacks+reward);next.gems=safeInt(next.gems+25);next.arcadeClaimedAt=now;
+  outcome.message="Golden Loaf claimed: +"+reward+" Quacks and +25 Gems!";
+ }else if(action==="spin-wheel"){
+  const isCreatorFree=Boolean(body.creatorFreeSpin)&&creator;
+  if(!isCreatorFree)requireFunds("gems",100,"Gems");
+  if(!error){
+   const prizeIndex=randomInt(6);outcome.prizeIndex=prizeIndex;
+   if(prizeIndex===0)next.gems=safeInt(next.gems+5000);
+   if(prizeIndex===1){const reward=Math.max(2500,Math.min(GAME_CAP,Number(game.clickPower)||1)*100);next.quacks=safeInt(next.quacks+reward);next.lifetimeQuacks=safeInt(next.lifetimeQuacks+reward);}
+   if(prizeIndex===2)next.feathers=safeInt(next.feathers+50);
+   if(prizeIndex===3)next.shards=safeInt(next.shards+100);
+   if(prizeIndex===4)outcome.fever=true;
+   if(prizeIndex===5)next.gems=safeInt(next.gems+25000);
+  }
+ }else if(action==="select-world"){
+  const worldId=Number(body.worldId);
+  if(!Number.isInteger(worldId)||worldId<1||worldId>21)return reply({error:"Unknown world."},400);
+  if(!next.unlockedWorlds.includes(worldId)){
+   requireFunds("quacks",WORLD_COSTS[worldId-1],"Quacks");
+   if(!error)next.unlockedWorlds.push(worldId);
+  }
+  if(!error)next.currentWorld=worldId;
+ }else if(action==="buy-skin"){
+  const skinId=String(body.skinId||""),item=SKIN_CATALOG[skinId];if(!item)return reply({error:"Unknown skin."},400);
+  if(item.creator&&!creator)return reply({error:"Creator skin is reserved for the verified Creator."},403);
+  if(!next.unlockedSkins.includes(skinId)){requireFunds("gems",item.cost,"Gems");if(!error)next.unlockedSkins.push(skinId);}
+  if(!error)next.skin=skinId;
+ }else if(action==="buy-hat"){
+  const hatId=String(body.hatId||""),item=HAT_CATALOG[hatId];if(!item)return reply({error:"Unknown hat."},400);
+  if(item.creator&&!creator)return reply({error:"Creator hat is reserved for the verified Creator."},403);
+  if(!next.unlockedHats.includes(hatId)){requireFunds("gems",item.cost,"Gems");if(!error)next.unlockedHats.push(hatId);}
+  if(!error)next.hat=hatId;
+ }else if(action==="buy-visor"){
+  const visorId=String(body.visorId||""),item=VISOR_CATALOG[visorId];if(!item)return reply({error:"Unknown visor."},400);
+  if(item.creator&&!creator)return reply({error:"Creator visor is reserved for the verified Creator."},403);
+  if(!next.unlockedVisors.includes(visorId)){requireFunds("gems",item.cost,"Gems");if(!error)next.unlockedVisors.push(visorId);}
+  if(!error)next.visor=visorId;
+ }else if(action==="equip-pet"){
+  const petId=String(body.petId||"");if(!next.pets.some(p=>p.id===petId))return reply({error:"Pet is not in your server-owned inventory."},404);
+  const at=next.equippedPetIds.indexOf(petId);
+  if(at>=0)next.equippedPetIds.splice(at,1);else if(next.equippedPetIds.length<3)next.equippedPetIds.push(petId);else return reply({error:"You can equip up to three pets."},409);
+ }else if(action==="upgrade-skill"){
+  const key=String(body.key||"");if(!["clickMult","cpsMult","critChance","gemFind"].includes(key))return reply({error:"Unknown skill."},400);
+  if(Number(next.skills[key]||0)>=100)return reply({error:"This skill is already at maximum level."},409);
+  requireFunds("skillPoints",1,"Skill Points");if(!error)next.skills[key]=Number(next.skills[key]||0)+1;
+ }else if(action==="brew-potion"){
+  const type=String(body.type||"");if(!["quack2x","gem2x"].includes(type))return reply({error:"Unknown potion."},400);
+  requireFunds("gems",type==="quack2x"?200:300,"Gems");if(!error)next.potions[type]=Math.min(86400,Number(next.potions[type]||0)+120);
+ }else if(action==="excavate"){
+  requireFunds("gems",150,"Gems");
+  if(!error){const relics=1+randomInt(3),shards=5+randomInt(12);next.relics=safeInt(next.relics+relics);next.shards=safeInt(next.shards+shards);next.digsDone++;outcome.relicGain=relics;outcome.shardGain=shards;outcome.message="Excavated +"+relics+" Relics and +"+shards+" Void Shards!";}
+ }
+ if(error)return reply({error},409);
+ next.quacks=safeInt(next.quacks);next.lifetimeQuacks=safeInt(next.lifetimeQuacks);
+ const now=Math.floor(Date.now()/1000),version=Number(game.version)||0;
+ const insert=env.DB.prepare("INSERT INTO game_transactions(request_id,player_id,action,outcome_json,created_at,applied) SELECT ?,?,?,?, ?,0 WHERE EXISTS(SELECT 1 FROM player_game_state WHERE player_id=? AND version=?) AND NOT EXISTS(SELECT 1 FROM game_transactions WHERE request_id=?)")
+  .bind(requestId,id,action,JSON.stringify(outcome),now,id,version,requestId);
+ const update=env.DB.prepare("UPDATE player_game_state SET quacks=?,lifetime_quacks=?,rebirths=?,upgrades_json=?,gems=?,feathers=?,shards=?,relics=?,skill_points=?,void_ascensions=?,eggs_hatched=?,digs_done=?,skills_json=?,potions_json=?,pets_json=?,equipped_pet_ids_json=?,unlocked_worlds_json=?,unlocked_skins_json=?,unlocked_hats_json=?,unlocked_visors_json=?,redeemed_codes_json=?,current_world=?,skin=?,hat=?,visor=?,arcade_claimed_at=?,version=version+1,updated_at=? WHERE player_id=? AND version=? AND EXISTS(SELECT 1 FROM game_transactions WHERE request_id=? AND applied=0)")
+  .bind(next.quacks,next.lifetimeQuacks,next.rebirths,JSON.stringify(next.upgrades),next.gems,next.feathers,next.shards,next.relics,next.skillPoints,next.voidAscensions,next.eggsHatched,next.digsDone,JSON.stringify(next.skills),JSON.stringify(next.potions),JSON.stringify(next.pets),JSON.stringify(next.equippedPetIds),JSON.stringify(next.unlockedWorlds),JSON.stringify(next.unlockedSkins),JSON.stringify(next.unlockedHats),JSON.stringify(next.unlockedVisors),JSON.stringify(next.redeemedCodes),next.currentWorld,next.skin,next.hat,next.visor,next.arcadeClaimedAt||0,now,id,version,requestId);
+ const leaderboard=env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id);
+ const mark=env.DB.prepare("UPDATE game_transactions SET applied=1 WHERE request_id=? AND player_id=? AND applied=0 AND EXISTS(SELECT 1 FROM player_game_state WHERE player_id=? AND version=?)").bind(requestId,id,id,version+1);
+ const cleanup=env.DB.prepare("DELETE FROM game_transactions WHERE request_id=? AND player_id=? AND applied=0").bind(requestId,id);
+ const prune=env.DB.prepare("DELETE FROM game_transactions WHERE created_at<?").bind(now-7776000);
+ await env.DB.batch([insert,update,leaderboard,mark,cleanup,prune]);
+ const saved=await env.DB.prepare("SELECT action,outcome_json,applied FROM game_transactions WHERE request_id=? AND player_id=?").bind(requestId,id).first();
+ if(!saved?.applied)return reply({error:"Game state changed during this action. Please retry."},409);
+ const fresh=await loadGame(env,id);
+ return reply({game:fresh,...parseGameJson(saved.outcome_json,{})});
 }
 async function gameApi(req,env,p,u){
  const now=Math.floor(Date.now()/1000),id=p.player_id;
- if(await isCreatorPlayer(env,id)){
+ const creator=await isCreatorPlayer(env,id);
+ if(creator){
   const game=creatorGame();
   if(u.pathname==="/api/game/state"&&req.method==="GET")return reply({game});
   if(u.pathname==="/api/game/click"&&req.method==="POST"){
    if(!await limit(env,"gameclick:"+id,12,1))return reply({error:"Click rate limit reached."},429);
    return reply({game});
   }
-  if((u.pathname==="/api/game/upgrade"||u.pathname==="/api/game/rebirth")&&req.method==="POST")return reply({game});
+  if((u.pathname==="/api/game/upgrade"||u.pathname==="/api/game/rebirth"||u.pathname==="/api/game/void-ascension")&&req.method==="POST")return reply({game});
+  if(u.pathname==="/api/game/economy"&&req.method==="POST")return gameEconomyApi(req,env,id);
  }
- if(u.pathname==="/api/game/state"&&req.method==="GET")return reply({game:await loadGame(env,id)});
+ if(u.pathname==="/api/game/state"&&req.method==="GET"){if(!await limit(env,"game-state:"+id,60,60))return reply({error:"Game state refresh is rate limited."},429);return reply({game:await loadGame(env,id)});}
+ if(u.pathname==="/api/game/economy"&&req.method==="POST")return gameEconomyApi(req,env,id);
  if(u.pathname==="/api/game/click"&&req.method==="POST"){
   if(!await limit(env,"gameclick:"+id,12,1))return reply({error:"Click rate limit reached."},429);
-  const g=await loadGame(env,id),gain=Math.max(1,g.clickPower);
-  const fresh=await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),updated_at=? WHERE player_id=? RETURNING quacks,lifetime_quacks,rebirths").bind(gain,GAME_CAP,gain,GAME_CAP,now,id).first();
+  const g=await loadGame(env,id);
+  const isCrit=randomInt(10000)<Math.floor(Math.min(0.95,0.06+Math.max(0,Number(g.skills?.critChance)||0)*0.03)*10000);
+  const gain=safeInt(Math.max(1,g.clickPower)*(isCrit?4:1));
+  const gemChance=Math.min(0.95,0.04+Math.max(0,Number(g.skills?.gemFind)||0)*0.015);
+  const gemGain=randomInt(10000)<Math.floor(gemChance*10000)?(Number(g.potions?.gem2x)>0?2:1)*Math.max(1,Math.floor((WORLD_MULTS[g.currentWorld-1]||1)*0.8)):0;
+  const fresh=await env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),lifetime_quacks=MIN(lifetime_quacks+?,?),gems=MIN(gems+?,?),updated_at=?,version=version+1 WHERE player_id=? RETURNING quacks,lifetime_quacks,rebirths,gems,version")
+   .bind(gain,GAME_CAP,gain,GAME_CAP,gemGain,GAME_CAP,now,id).first();
+  if(!fresh)return reply({error:"Game state changed. Retry the click."},409);
   await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id).run();
-  return reply({game:{...g,quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),clickPower:gain}},200);
+  return reply({game:{...g,quacks:Number(fresh.quacks),lifetimeQuacks:Number(fresh.lifetime_quacks),gems:Number(fresh.gems),clickPower:gain,version:Number(fresh.version)},gemGain,isCrit});
  }
  if(u.pathname==="/api/game/upgrade"&&req.method==="POST"){
   if(!await limit(env,"gameupgrade:"+id,8,10))return reply({error:"Upgrade rate limit reached."},429);
-  const b=await readJson(req,512).catch(()=>null),key=b?.upgrade,def=GAME_UPGRADES[key];
+  const body=await readJson(req,512).catch(()=>null),key=body?.upgrade,def=GAME_UPGRADES[key];
   if(!def)return reply({error:"Unknown upgrade."},400);
-  const g=await loadGame(env,id),level=g.upgrades[key]||0;
-  const cost=safeInt(Math.floor(def.base*Math.pow(def.growth,level)));
+  const g=await loadGame(env,id),level=g.upgrades[key]||0,cost=safeInt(Math.floor(def.base*Math.pow(def.growth,level)));
   if(!Number.isSafeInteger(cost)||cost<1||g.quacks<cost)return reply({error:"Not enough server-verified Quacks."},409);
-  const upgrades={...g.upgrades,[key]:level+1},quacks=g.quacks-cost;
-  const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=quacks-?,upgrades_json=?,updated_at=? WHERE player_id=? AND quacks>=? AND upgrades_json=?").bind(cost,JSON.stringify(upgrades),now,id,cost,g.upgradesJson).run();
-  if(!saved.meta?.changes)return reply({error:"Game state changed. Retry the upgrade."},409);
-  return reply({game:{...g,quacks,upgrades,cps:safeInt(Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="cps"?upgrades[k]*v.val:0),0)),clickPower:safeInt(1+Object.entries(GAME_UPGRADES).reduce((n,[k,v])=>n+(v.type==="click"?upgrades[k]*v.val:0),0))}});
+  const upgrades={...g.upgrades,[key]:level+1};
+  const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=quacks-?,upgrades_json=?,updated_at=?,version=version+1 WHERE player_id=? AND quacks>=? AND version=? RETURNING version")
+   .bind(cost,JSON.stringify(upgrades),now,id,cost,g.version).first();
+  if(!saved)return reply({error:"Game state changed. Retry the upgrade."},409);
+  return reply({game:await loadGame(env,id)});
  }
  if(u.pathname==="/api/game/rebirth"&&req.method==="POST"){
+  if(!await limit(env,"game-rebirth:"+id,4,60))return reply({error:"Rebirth is temporarily rate limited."},429);
   const g=await loadGame(env,id),required=50000*Math.pow(2.4,g.rebirths);
   if(!Number.isSafeInteger(required)||g.quacks<required)return reply({error:"Rebirth requirement not met on the server."},409);
   const rebirths=g.rebirths+1;
-  const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=0,rebirths=?,upgrades_json='{}',last_accrual=?,updated_at=? WHERE player_id=? AND rebirths=? AND quacks>=? AND upgrades_json=?").bind(rebirths,now,now,id,g.rebirths,required,g.upgradesJson).run();
-  if(!saved.meta?.changes)return reply({error:"Game state changed. Retry rebirth."},409);
+  const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=0,rebirths=?,skill_points=skill_points+1,feathers=MIN(feathers+?,?),upgrades_json='{}',last_accrual=?,updated_at=?,version=version+1 WHERE player_id=? AND rebirths=? AND quacks>=? AND version=? RETURNING version")
+   .bind(rebirths,safeInt(5+rebirths),GAME_CAP,now,now,id,g.rebirths,required,g.version).first();
+  if(!saved)return reply({error:"Game state changed. Retry rebirth."},409);
   await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id).run();
-  return reply({game:{...g,quacks:0,rebirths,upgrades:{},clickPower:1,cps:0}});
+  return reply({game:await loadGame(env,id)});
+ }
+ if(u.pathname==="/api/game/void-ascension"&&req.method==="POST"){
+  if(!await limit(env,"game-void-ascension:"+id,2,60))return reply({error:"Void Ascension is temporarily rate limited."},429);
+  const g=await loadGame(env,id);
+  if(g.rebirths<10)return reply({error:"You need 10 server-verified Rebirths for Void Ascension."},409);
+  const ascensions=g.voidAscensions+1;
+  const saved=await env.DB.prepare("UPDATE player_game_state SET quacks=0,rebirths=0,upgrades_json='{}',void_ascensions=?,shards=MIN(shards+?,?),skill_points=MIN(skill_points+5,?),last_accrual=?,updated_at=?,version=version+1 WHERE player_id=? AND rebirths>=10 AND version=? RETURNING version")
+   .bind(ascensions,safeInt(25*ascensions),GAME_CAP,GAME_CAP,now,now,id,g.version).first();
+  if(!saved)return reply({error:"Game state changed. Retry Void Ascension."},409);
+  await env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=0,updated_at=? WHERE player_id=?").bind(id,now,id).run();
+  return reply({game:await loadGame(env,id)});
  }
  return null;
 }
-
 
 const ADMIN_RP_ID="rainbowlord16.github.io";
 const ADMIN_ORIGIN="https://rainbowlord16.github.io";

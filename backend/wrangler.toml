@@ -19,3 +19,5 @@ new_sqlite_classes = ["RateLimiter"]
 
 [vars]
 FRONTEND_ORIGIN = "https://rainbowlord16.github.io"
+
+[previews]

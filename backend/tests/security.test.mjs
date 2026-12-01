@@ -8,6 +8,7 @@ const gameSchema = await readFile(new URL("../migrations/0002_authoritative_game
 const adminSchema = await readFile(new URL("../migrations/0003_creator_admin.sql", import.meta.url), "utf8");
 const creatorStatsSchema = await readFile(new URL("../migrations/0004_creator_infinite_stats.sql", import.meta.url), "utf8");
 const giftSchema = await readFile(new URL("../migrations/0005_creator_gifting.sql", import.meta.url), "utf8");
+const economySchema = await readFile(new URL("../migrations/0006_authoritative_economy.sql", import.meta.url), "utf8");
 const client = await readFile(new URL("../client.js", import.meta.url), "utf8");
 const frontend = await readFile(new URL("../../index.html", import.meta.url), "utf8");
 
@@ -45,7 +46,8 @@ test("client adapter keeps credentials local and does not publish them to public
 test("leaderboard writes come from server-validated game actions, never browser totals", () => {
   assert.ok(worker.includes('/api/game/click'));
   assert.ok(worker.includes('gameclick:'));
-  assert.ok(worker.includes('gain=Math.max(1,g.clickPower)'));
+  assert.match(worker, /gain=safeInt\(Math\.max\(1,g\.clickPower\)\*\(isCrit\?4:1\)\)/);
+  assert.match(worker, /WHERE player_id=\? RETURNING quacks,lifetime_quacks,rebirths,gems,version/);
   assert.ok(worker.includes('UPDATE leaderboard SET lifetime_quacks='));
   assert.ok(!worker.includes("body.lifetimeQuacks") && !worker.includes("body.lifetime_quacks"));
   assert.ok(worker.includes('/api/game/upgrade'));
@@ -163,10 +165,11 @@ test("Creator game API returns capped maximum stats only for the passkey-bound p
   assert.match(worker, /FROM creator_passkeys WHERE slot=1 AND player_id=\?/);
   assert.match(worker, /function creatorGame\(\)/);
   assert.match(worker, /if\(await isCreatorPlayer\(env,id\)\)return creatorGame\(\)/);
-  assert.match(worker, /if\(await isCreatorPlayer\(env,id\)\)\{/);
+  assert.match(worker, /const creator=await isCreatorPlayer\(env,id\);\s*if\(creator\)\{/);
   assert.match(worker, /quacks:GAME_CAP,lifetimeQuacks:GAME_CAP,rebirths:GAME_CAP/);
-  assert.match(worker, /upgrades,upgradesJson:JSON\.stringify\(upgrades\),clickPower:GAME_CAP,cps:GAME_CAP,creator:true/);
-  assert.match(worker, /if\(\(u\.pathname==="\/api\/game\/upgrade"\|\|u\.pathname==="\/api\/game\/rebirth"\)&&req\.method==="POST"\)return reply\(\{game\}\)/);
+  assert.match(worker, /clickPower:GAME_CAP,cps:GAME_CAP/);
+  assert.match(worker, /creator:true/);
+  assert.match(worker, /u\.pathname==="\/api\/game\/void-ascension"&&req\.method==="POST"/);
 });
 
 
@@ -226,4 +229,104 @@ test("Creator gifts are passkey-authorized, idempotent, rate-limited, and ledger
   assert.match(frontend, /server-owned Quack balance/);
   assert.doesNotMatch(frontend, /Gift Gems/);
   assert.doesNotMatch(frontend, /Gift Eggs/);
+});
+
+
+test("rebirth and Void Ascension rewards are applied only from validated server progression responses", () => {
+  assert.match(frontend, /function applyAuthoritativeProgression\(game\)/);
+  assert.match(frontend, /await window\.DuckQuackApi\.gameRebirth\(\)/);
+  assert.match(frontend, /await window\.DuckQuackApi\.gameVoidAscension\(\)/);
+  assert.match(frontend, /Secure game connection required/);
+  assert.match(client, /gameVoidAscension\(\)\{return call\("\/api\/game\/void-ascension"/);
+  const rebirth = frontend.slice(frontend.indexOf("async function doRebirth()"), frontend.indexOf("function redeemPromoCode()"));
+  assert.doesNotMatch(rebirth, /state\.skillPoints\+\+|state\.feathers\s*\+=|state\.shards\s*\+=|state\.voidAscensions\+\+/);
+  assert.match(rebirth, /applyAuthoritativeProgression\(result\.game\)/);
+});
+
+
+test("economy rewards and purchases are routed through the idempotent Worker transaction adapter", () => {
+  assert.match(client, /gameEconomy\(action,payload=\{\}\).*\/api\/game\/economy/);
+  for (const action of ["hatch-egg", "redeem-promo", "arcade-bread", "spin-wheel", "select-world", "buy-skin", "buy-hat", "buy-visor", "upgrade-skill", "brew-potion", "excavate"]) {
+    assert.ok(frontend.includes('"'+action+'"'), "missing Worker economy action: "+action);
+  }
+  assert.match(frontend, /function applyAuthoritativeEconomy\(result\)/);
+  assert.match(frontend, /Secure game connection required\. No local reward was applied/);
+  assert.doesNotMatch(frontend, /const roll = Math\.random\(\);[\s\S]{0,300}state\.pets\.push/);
+  assert.doesNotMatch(frontend, /state\.gems \+= gemGain/);
+  assert.match(frontend, /async function redeemPromoCode\(\)/);
+  assert.match(frontend, /async function claimArcadeBread\(\)/);
+  assert.match(frontend, /async function spinPrizeWheel\(\)/);
+});
+
+test("Creator economy event broadcasts cannot mint local balances or inventory", () => {
+  const start = frontend.indexOf('} else if (["RAIN_GEMS"');
+  const end = frontend.indexOf('} else if (type === "MAX_FEVER")', start);
+  assert.ok(start >= 0 && end > start);
+  const block = frontend.slice(start, end);
+  assert.match(block, /secure Worker grant service/);
+  assert.doesNotMatch(block, /state\.(gems|quacks|lifetimeQuacks|pets|rebirths|voidAscensions|unlockedWorlds)\s*(\+|=|\.)/);
+});
+
+
+test("frontend no longer mints Quacks, passive income, wheel prizes, or Creator max-out locally", () => {
+  const click = frontend.slice(frontend.indexOf("async function performDuckQuack"), frontend.indexOf("function startHoldQuack"));
+  assert.match(click, /await window\.DuckQuackApi\.gameClick\(\)/);
+  assert.doesNotMatch(click, /state\.quacks\s*\+=|state\.lifetimeQuacks\s*\+=/);
+  const timer = frontend.slice(frontend.indexOf("setInterval(() => {", frontend.indexOf("connectGlobalMqttSync();")), frontend.indexOf("}, 1000);", frontend.indexOf("connectGlobalMqttSync();")));
+  assert.doesNotMatch(timer, /state\.quacks\s*\+=|state\.lifetimeQuacks\s*\+=/);
+  assert.doesNotMatch(frontend, /const WHEEL_PRIZES = \[[\s\S]{0,900}apply:/);
+  const maxOut = frontend.slice(frontend.indexOf("async function adminMaxOutEverything"), frontend.indexOf("async function triggerAdminCommand"));
+  assert.doesNotMatch(maxOut, /state\.(quacks|gems|rebirths|voidAscensions|feathers|shards|relics|skillPoints)\s*=/);
+  assert.match(frontend, /Choir performance is cosmetic/);
+  assert.match(frontend, /async function toggleEquipPet\(petId\)/);
+  assert.match(frontend, /requireEconomyApi\("equip-pet"/);
+});
+
+
+test("D1 owns all player economy balances, inventory, progression rewards and transaction idempotency", () => {
+  for (const column of ["gems", "feathers", "shards", "relics", "skill_points", "void_ascensions", "eggs_hatched", "digs_done", "skills_json", "potions_json", "pets_json", "equipped_pet_ids_json", "unlocked_worlds_json", "unlocked_skins_json", "unlocked_hats_json", "unlocked_visors_json", "redeemed_codes_json", "current_world", "version"]) {
+    assert.match(economySchema, new RegExp("ADD COLUMN " + column + "\\b"));
+  }
+  assert.match(economySchema, /CREATE TABLE IF NOT EXISTS game_transactions/);
+  assert.match(economySchema, /request_id TEXT PRIMARY KEY/);
+  assert.match(economySchema, /applied INTEGER NOT NULL DEFAULT 0/);
+  assert.match(worker, /async function gameEconomyApi\(req,env,id\)/);
+  assert.match(worker, /INSERT INTO game_transactions\(request_id,player_id,action,outcome_json,created_at,applied\)/);
+  assert.match(worker, /version=version\+1,updated_at=\? WHERE player_id=\? AND version=\?/);
+  assert.match(worker, /DELETE FROM game_transactions WHERE request_id=\? AND player_id=\? AND applied=0/);
+  assert.match(worker, /SELECT player_id,action,outcome_json,applied FROM game_transactions WHERE request_id=\?/);
+});
+
+test("Worker validates all economy actions and performs rewards, purchases and inventory rolls server-side", () => {
+  for (const action of ["hatch-egg", "redeem-promo", "arcade-bread", "spin-wheel", "select-world", "buy-skin", "buy-hat", "buy-visor", "equip-pet", "upgrade-skill", "brew-potion", "excavate"]) {
+    assert.ok(worker.includes('"'+action+'"'), "missing Worker action "+action);
+  }
+  assert.match(worker, /crypto\.getRandomValues\(b\)/);
+  assert.match(worker, /PROMO_REWARDS/);
+  assert.match(worker, /EGG_CATALOG/);
+  assert.match(worker, /You need 10 server-verified Rebirths for Void Ascension/);
+  assert.match(worker, /skill_points=skill_points\+1/);
+  assert.match(worker, /feathers=MIN\(feathers\+\?/);
+  assert.match(client, /gameVoidAscension\(\)/);
+  assert.match(client, /gameEconomy\(action,payload=\{\}\)/);
+});
+
+test("game state returns server-owned economy and inventory fields", () => {
+  assert.match(worker, /gems:Number\(fresh\.gems\)\|\|0/);
+  assert.match(worker, /pets:freshPets,equippedPetIds:freshEquipped/);
+  assert.match(worker, /unlockedWorlds:parseGameJson/);
+  assert.match(worker, /redeemedCodes:parseGameJson/);
+  assert.match(frontend, /applyAuthoritativeEconomy\(ownState\)/);
+});
+
+
+test("click critical hits, gem drops, passive income and potion expiry are server-calculated", () => {
+  assert.match(worker, /isCrit=randomInt\(10000\)/);
+  assert.match(worker, /gemChance=Math\.min\(0\.95/);
+  assert.match(worker, /gems=MIN\(gems\+\?,\?\)/);
+  assert.match(worker, /potions_json=\?,last_accrual/);
+  assert.match(worker, /freshBaseClick\*\(1\+\(Number\(freshSkills\.clickMult\)/);
+  assert.match(frontend, /result\.isCrit/);
+  assert.match(frontend, /Potion durations are decremented by the Worker/);
+  assert.doesNotMatch(frontend, /state\.gems\s*\+=|state\.quacks\s*\+=|state\.lifetimeQuacks\s*\+=/);
 });
