@@ -2972,17 +2972,12 @@ for (const packet of bossPackets) {
         }
 
         async function refreshServerLeaderboard(force = false) {
-            if (!window.DuckQuackApi || !serverIdentityReady || serverLeaderboardPollInFlight || !navigator.onLine) return;
+            // The public leaderboard must not depend on the player's private game session.
+            if (!window.DuckQuackApi || serverLeaderboardPollInFlight || !navigator.onLine) return;
             if (!force && Date.now() - lastServerLeaderboardFetchAt < 12000) return;
             serverLeaderboardPollInFlight = true;
             lastServerLeaderboardFetchAt = Date.now();
             try {
-                const ownState = await window.DuckQuackApi.gameState();
-                if (ownState?.game) {
-                    applyAuthoritativeEconomy(ownState);
-                    saveGame();
-                    renderHud();
-                }
                 const result = await window.DuckQuackApi.leaderboard();
                 serverLeaderboardEntries = (Array.isArray(result.entries) ? result.entries : []).map(entry => ({
                     accountSlotId: String(entry.player_id || ""),
@@ -2998,10 +2993,26 @@ for (const packet of bossPackets) {
                 serverLeaderboardStatus = "VERIFIED SERVER RANKINGS";
             } catch (error) {
                 serverLeaderboardStatus = "Leaderboard temporarily unavailable";
+                console.warn("Public leaderboard refresh failed:", error);
             } finally {
                 serverLeaderboardPollInFlight = false;
                 renderLeaderboardUI();
                 if (activeModalId === "leaderboard") renderLeaderboardModal();
+            }
+
+            // Hydrate private player state separately. A session failure must never
+            // turn a successful public leaderboard refresh into a failure.
+            if (serverIdentityReady && window.DuckQuackApi) {
+                try {
+                    const ownState = await window.DuckQuackApi.gameState();
+                    if (ownState?.game) {
+                        applyAuthoritativeEconomy(ownState);
+                        saveGame();
+                        renderHud();
+                    }
+                } catch (error) {
+                    console.warn("Private game-state refresh failed independently of leaderboard:", error);
+                }
             }
         }
 
