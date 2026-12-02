@@ -14,6 +14,8 @@ A browser-based duck-clicking and progression game with a shared world, player p
 - Join global chat and best-effort real-time world synchronization through MQTT and HTTP relay fallback.
 - Use the profile recovery code to restore the same player on another device.
 - Enjoy 21 illustrated SVG world scenes, detailed vector duck and pet portraits, admin gift notifications, in-game confirmation dialogs, and reduced-motion / safe-visual options.
+- Customize five synthesized quack personalities and optional spoken duck reactions in Duck Voice Studio, using voices installed locally on the device.
+- Spin the Fortune Wheel for server-verified rewards, with Creator showcase spins isolated from player balances.
 
 ## Project layout
 
