@@ -1,32 +1,59 @@
-# Duck_Quack_rainbow
+# Duck Quack Simulator 🦆
 
-A duck quack simulator.
+A browser-based duck-clicking and progression game with a shared world, player profiles, pets, upgrades, rebirths, chat, and a server-verified leaderboard.
 
-## Security status
+**Play:** https://rainbowlord16.github.io/Duck_Quack_rainbow/
 
-This is a static frontend, not a trusted game backend. Public sync data is untrusted, and client-side scores can be modified. Creator authentication, admin commands, and player gifting remain disabled until server-side identity, authorization, and authoritative score validation are implemented.
+## Highlights
 
-See [SECURITY.md](SECURITY.md) for the current trust model and requirements before restoring privileged features.
+- Tap the duck to earn Quacks, buy upgrades, hatch pets, unlock worlds, and progress through rebirths and ascensions.
+- Customize your player name and profile picture. Optimized profile pictures sync to the player account and appear in the global leaderboard.
+- View live rankings, current Quacks, lifetime totals, rebirths, and player portraits.
+- Join global chat and best-effort real-time world synchronization through MQTT and HTTP relay fallback.
+- Use the profile recovery code to restore the same player on another device.
+- Enjoy responsive pond-themed visuals, in-game confirmation dialogs, and reduced-motion / safe-visual options.
 
-## Local regression checks
+## Project layout
 
-Run the static audit with Python 3 and Node.js installed:
+- `index.html`: game interface and browser gameplay.
+- `backend/worker.js`: Cloudflare Worker API and server-authoritative game rules.
+- `backend/client.js`: authenticated browser API adapter.
+- `backend/migrations/`: ordered D1 database migrations.
+- `backend/recovery-bridge.js`: player recovery integration.
+- `tests/audit_html.py`: static HTML, security-invariant, and JavaScript syntax audit.
+
+## Backend and deployment
+
+The production API is a Cloudflare Worker backed by D1 and a Durable Object rate limiter. The frontend is published through GitHub Pages.
+
+Apply database migrations in order, then deploy the Worker:
+
+```bash
+cd backend
+npx wrangler d1 migrations apply duck-quack --remote
+npx wrangler deploy --config wrangler.toml
+```
+
+The migration sequence is `0001` through `0007`. Migration `0007_player_avatars.sql` adds persistent player profile images. Apply it to production D1 before relying on account-synced portraits. The Worker temporarily falls back to avatar-free leaderboard queries if that column is not yet present, preserving existing rankings during rollout.
+
+See [backend/README.md](backend/README.md) for API routes and deployment notes. Never commit API tokens, enrollment secrets, passkeys, session tokens, or recovery codes.
+
+## Local checks
+
+Run the regression audit with Python 3 and Node.js installed:
 
 ```bash
 python tests/audit_html.py
 ```
 
-The GitHub Actions workflow runs the same checks on pushes to `main` and audit branches, and on pull requests targeting `main`.
+GitHub Actions runs the audit and builds GitHub Pages on pushes to `main`.
 
-## Real-time world synchronization
+## Trust and multiplayer limitations
 
-The browser client bridges public MQTT over WSS and ntfy HTTP in both directions. Clients publish roster, chat, and co-op boss updates to both relays and listen to both, so a player using HTTP fallback can still synchronize with players connected to MQTT. Duplicate deliveries are filtered by message IDs or monotonic timestamps. MQTT reconnect uses bounded exponential backoff and broker failover. Outgoing chat uses a bounded local outbox with separate MQTT and ntfy delivery acknowledgements. HTTP polling is bounded by response size, line count, and request timeouts.
+- The Worker is authoritative for supported economy balances, progression transactions, Creator authentication, and leaderboard scores.
+- Profile pictures are user-selected presentation data. The Worker accepts bounded JPEG, PNG, or WebP data URLs from the authenticated player session.
+- MQTT and public HTTP relay messages are untrusted display/synchronization data. They must never authorize rewards, account identity, privileged actions, or competitive scores.
+- Recovery codes are bearer credentials. Anyone who obtains one may recover that player, so store it privately.
+- Features without a dedicated server-authoritative route must not be treated as secure competitive rewards or privileged grants.
 
-Shared weather is derived from a common UTC 45-second schedule, so clients independently arrive at the same weather state without trusting anonymous public weather writes. Online world avatars expire after 20 seconds without a roster heartbeat.
-
-These improvements provide more reliable best-effort synchronization, not authenticated multiplayer. Public brokers and relay topics remain writable by strangers. Roster scores and co-op boss state are unverified display data; do not use them to authorize rewards, privileges, or competitive rankings. Co-op boss progression rewards are paused until a server can verify raid outcomes. Server-side identity, authorization, and authoritative state are still required for that.
-
-
-## Creator command arsenal
-
-The Creator Vault retains the original commands and adds 512 distinct intensity variants generated from 32 visual-effect families with 16 named variants per family. The command API validates optional effect intensity as a whole number from 1 to 5000 (default 100). Use command-line syntax such as `/nuke 500`, `/earthquake 750`, or `/rainbow_storm 1000`; the Creator Vault also includes an intensity field. Variant commands are named `/nuke_01` through `/nuke_16`, with equivalent variants for each supported family. Commands remain passkey-session protected and server allowlisted. Reduced-motion and safe-visuals settings continue to suppress intense visual effects.
+See [SECURITY.md](SECURITY.md) for the security model and responsible-use notes.
