@@ -32,7 +32,7 @@ Cloudflare Worker + D1 + Durable Objects. The backend provides anonymous player 
 1. Create a Cloudflare D1 database named `duck-quack`.
 2. Replace `database_id` in wrangler.toml with its ID.
 3. Set FRONTEND_ORIGIN to the exact GitHub Pages origin.
-4. Apply SQL migrations `0001_initial.sql` through `0007_player_avatars.sql` in order to the remote D1 database. With Wrangler, run `npx wrangler d1 migrations apply duck-quack --remote`.
+4. Apply SQL migrations `0001_initial.sql` through `0008_creator_multi_gifts.sql` in order to the remote D1 database. With Wrangler, run `npx wrangler d1 migrations apply duck-quack --remote`.
 5. Deploy using `npx wrangler deploy`.
 
 No secret or account-specific ID is committed. The public MQTT/ntfy relays remain untrusted presentation transports.
@@ -87,3 +87,11 @@ The leaderboard API returns both current server-verified Quacks from `player_gam
 - Every grant is recorded in `gift_transactions`; retries with the same request ID cannot apply the grant twice.
 - The Gift Plaza currently grants Quacks only. The ordinary player economy now has server-owned Gems, Eggs, pets, and inventory, but gifting those resources remains disabled until dedicated Creator grant actions are added. Local browser values are never trusted for gifting.
 All the best!
+
+
+## Creator multi-resource gifts and promo codes
+
+- Migration `0008_creator_multi_gifts.sql` creates the dedicated Creator gift ledger for Quacks, Gems, Feathers, Void Shards, Relics, and collectible pet grants.
+- Creator gifts require the passkey-bound admin session, reject self-gifts and unavailable recipients, and are recorded with an idempotent request ID.
+- The game includes 100 additional `POND2026001` through `POND2026100` promo codes. Rewards are calculated and granted by the Worker; each code can be redeemed once per player account.
+- Pet grants are added to the recipient's server-owned pet inventory. The frontend renders pets as illustrated SVG characters rather than flat color dots.
