@@ -4,6 +4,7 @@ from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
+import re
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -117,6 +118,12 @@ assert "updatedAt > now + 10000" in SOURCE
 assert "incomingUpdatedAt > Date.now() + 10000" in SOURCE
 assert "Creator Quack Grant" in SOURCE
 assert "safeAvatarDataUrl" in SOURCE
+assert "showConfirmDialog" in SOURCE
+assert not re.search(r"\b(?:window\.)?(?:alert|confirm|prompt)\s*\(", SOURCE), "Native browser dialogs must not be used"
+assert "profile_pic" in SOURCE and "syncPlayerAvatarToServer" in SOURCE
+assert "setAvatar(avatarDataUrl)" in (ROOT / "backend/client.js").read_text(encoding="utf-8")
+assert "avatar_data_url" in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
+assert (ROOT / "backend/migrations/0007_player_avatars.sql").is_file()
 assert "normalizePublicRosterEntry" in SOURCE
 assert "Object.keys(liveHttpEntries).length >= 100" in SOURCE
 assert "rawStr.length > 16384" in SOURCE
