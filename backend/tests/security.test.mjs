@@ -266,9 +266,10 @@ test("prize wheel rewards are server-authoritative, idempotent, and Creator show
   assert.match(spin, /const prizeIndex=randomInt\(6\)/);
   assert.match(worker, /if\(action==="spin-wheel"\)outcome\.prizeIndex=randomInt\(6\)/);
   assert.match(worker, /INSERT INTO game_transactions\(request_id,player_id,action,outcome_json,created_at,applied\)/);
-  assert.match(client, /requestId:crypto\.randomUUID\(\)/);
+  assert.match(client, /requestId:payload\.requestId\|\|crypto\.randomUUID\(\)/);
   assert.match(frontend, /async function spinPrizeWheel\(\)/);
   assert.match(frontend, /spinWheelButton/);
+  assert.match(frontend, /dqPendingWheelSpinV1/);
   assert.match(frontend, /applyAuthoritativeEconomy\(result\)/);
   assert.doesNotMatch(frontend, /Math\.random\(\)[\s\S]{0,180}prizeIndex/);
 });
