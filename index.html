@@ -2528,7 +2528,11 @@ for (const packet of bossPackets) {
             const fields = ["quacks", "lifetimeQuacks", "rebirths", "skillPoints", "feathers", "voidAscensions", "shards"];
             const verified = {};
             for (const field of fields) {
-                const value = Number(game[field]);
+                // Accept the D1 snake_case spelling during rolling Worker deployments.
+                // Keep the already-loaded value only when an older Worker omits skillPoints.
+                const snakeField = field.replace(/[A-Z]/g, letter => "_" + letter.toLowerCase());
+                const rawValue = game[field] ?? game[snakeField] ?? (field === "skillPoints" ? state.skillPoints : undefined);
+                const value = Number(rawValue);
                 if (!Number.isSafeInteger(value) || value < 0) throw new Error("The server returned an invalid " + field + " value.");
                 verified[field] = value;
             }
