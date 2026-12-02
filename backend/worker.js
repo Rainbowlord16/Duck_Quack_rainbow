@@ -59,7 +59,7 @@ function creatorGame(){
  gems:GAME_CAP,feathers:GAME_CAP,shards:GAME_CAP,relics:GAME_CAP,skillPoints:GAME_CAP,voidAscensions:GAME_CAP,eggsHatched:GAME_CAP,digsDone:GAME_CAP,
  skills:{clickMult:100,cpsMult:100,critChance:100,gemFind:100},potions:{quack2x:999999,gem2x:999999},pets,equippedPetIds:pets.map(p=>p.id),
  unlockedWorlds:WORLD_MULTS.map((_,i)=>i+1),unlockedSkins:Object.keys(SKIN_CATALOG),unlockedHats:Object.keys(HAT_CATALOG),unlockedVisors:Object.keys(VISOR_CATALOG),
- redeemedCodes:[],currentWorld:21,skin:"rainbow_creator",hat:"halo",visor:"laser_eyes",arcadeClaimedAt:0,version:0,creator:true};
+ redeemedCodes:Object.keys(PROMO_REWARDS),currentWorld:21,skin:"rainbow_creator",hat:"halo",visor:"laser_eyes",arcadeClaimedAt:0,version:0,creator:true};
 }
 async function loadGame(env,id){
  if(await isCreatorPlayer(env,id))return creatorGame();
@@ -118,12 +118,7 @@ async function gameEconomyApi(req,env,id){
   if(action==="redeem-promo"){
    const code=String(body.code||"").trim().toUpperCase(),reward=PROMO_REWARDS[code];
    if(!reward)return reply({error:"Invalid promo code. Check the spelling and try again."},400);
-   if(game.redeemedCodes.includes(code))return reply({error:"Promo code already redeemed."},409);
-   game.redeemedCodes.push(code);
-   const credited={};
-   for(const key of ["quacks","gems","feathers","shards","relics"]){const before=Number(game[key])||0;game[key]=safeInt(before+(Number(reward[key])||0));credited[key]=game[key]-before;}
-   outcome.message=Object.values(credited).some(value=>value>0)?"Redeemed "+code+" successfully!":"Code "+code+" is valid, but your Creator inventory is already at its maximum.";
-   outcome.reward=credited;
+   return reply({error:"Creator accounts already have maximum resources. Promo codes are redeemable on regular player accounts."},409);
   }
   if(action==="spin-wheel")outcome.prizeIndex=randomInt(6);
   if(action==="hatch-egg"){
@@ -167,7 +162,7 @@ async function gameEconomyApi(req,env,id){
   if(next.redeemedCodes.includes(code))return reply({error:"Promo code already redeemed."},409);
   next.redeemedCodes.push(code);
   for(const key of ["quacks","gems","feathers","shards","relics"])if(reward[key])next[key]=safeInt(Number(next[key]||0)+reward[key]);
-  outcome.message="Redeemed "+code+" successfully!";
+  outcome.message="Redeemed "+code+" successfully!";outcome.reward=reward;
  }else if(action==="arcade-bread"){
   const now=Math.floor(Date.now()/1000);
   if(now-Number(game.arcadeClaimedAt||0)<60)return reply({error:"Golden Loaf can be claimed once per minute."},429);
