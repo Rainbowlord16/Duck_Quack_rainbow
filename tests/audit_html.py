@@ -123,6 +123,12 @@ assert "function syncCompactStageUI()" in SOURCE
 assert 'box.classList.toggle("is-expanded", !state.compactStage)' in SOURCE
 assert "saveGame();" in SOURCE[SOURCE.index("function toggleCompactStage()"):SOURCE.index("function toggleAutoTap()")]
 assert "#duckArenaBox.is-expanded" in SOURCE
+assert 'document.body.classList.toggle("stage-focus-mode", !state.compactStage)' in SOURCE
+assert "body.stage-focus-mode #gameAppRoot > section:not" in SOURCE
+assert "body.stage-focus-mode #duckArenaBox" in SOURCE
+assert "function renderAdminWeatherEvent(kind, intensity = 100)" in SOURCE
+assert "RAIN_BREAD" in SOURCE and "RAIN_GEMS" in SOURCE
+assert "dq-admin-rain-item" in SOURCE and "dq-admin-storm-wash" in SOURCE
 assert "Liquid-surface system" in SOURCE
 assert not re.search(r"\b(?:window\.)?(?:alert|confirm|prompt)\s*\(", SOURCE), "Native browser dialogs must not be used"
 assert "profile_pic" in SOURCE and "syncPlayerAvatarToServer" in SOURCE
