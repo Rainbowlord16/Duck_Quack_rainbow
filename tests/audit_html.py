@@ -175,8 +175,6 @@ with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as js:
     js.flush()
     subprocess.run(["node", "--check", js.name], check=True)
 
-print("PASS: unique IDs, core panels, local asset, security guards, and JavaScript syntax.")
-
 assert "POND2026" in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
 assert "creator_gift_items" in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
 assert (ROOT / "backend/migrations/0008_creator_multi_gifts.sql").is_file()
@@ -193,3 +191,9 @@ assert 'u.pathname==="/api/me/gifts"&&req.method==="GET"' in (ROOT / "backend/wo
 assert 'myGifts(){return call("/api/me/gifts",{method:"GET"});}' in (ROOT / "backend/client.js").read_text(encoding="utf-8")
 assert 'INSERT INTO creator_gift_items(gift_id' in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
 print("PASS: SVG world scenes, expanded promo catalogue, and Creator gift inbox.")
+
+assert "Creator accounts already have maximum resources" in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
+assert "8000000000000000" in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
+assert "4.8e15" in SOURCE and "8.0e15" in SOURCE
+assert "buildMiniDuckBadgeSvg" in SOURCE
+print("PASS: unique IDs, JavaScript syntax, SVG worlds and portraits, promo validation, gift inbox, and reachable world costs.")
