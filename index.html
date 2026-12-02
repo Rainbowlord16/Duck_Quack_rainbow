@@ -636,7 +636,8 @@
             justify-content: center;
             border-radius: clamp(18px, 2.5vw, 34px) !important;
         }
-        body.stage-focus-mode #duckStagePanel > div:nth-child(2) { display: none !important; }
+        body.stage-focus-mode #duckStagePanel > div:nth-child(2),
+        body.stage-focus-mode #duckStagePanel > :nth-child(n+4) { display: none !important; }
         body.stage-focus-mode #duckStagePanel > div:first-child {
             justify-content: flex-end !important;
             margin-bottom: 10px !important;
@@ -2657,6 +2658,9 @@ for (const packet of bossPackets) {
                     const event = { ...result.event, sender: CREATOR_USERNAME, timestamp: Date.now() };
                     applyAdminAbuseEvent(event, true);
                     appendLocalChatMessage("ADMIN ABUSE", event.message, true, true);
+                    showToast("✓ " + String(cmdType).replace(/_/g, " ").toUpperCase() + " sent to " + (event.targetLabel || targetPlayer) + ".", "success");
+                } else {
+                    showToast("The server accepted the command, but returned no event record.", "warning");
                 }
             } catch (error) { showToast(error?.message || "Admin command was rejected by the server.", "error"); }
         }
