@@ -1399,7 +1399,7 @@
         let modalPreviousFocus = null;
         let wheelAngle = 0;
         let isWheelSpinning = false;
-        let pendingWheelRequestId = "";
+        let pendingWheelRequestId = (() => { try { return localStorage.getItem("dqPendingWheelSpinV1") || ""; } catch (error) { return ""; } })();
         let cloudSyncStatusText = "Connecting Global WSS...";
 
         function loadGame() {
@@ -2560,9 +2560,11 @@ for (const packet of bossPackets) {
                 const wasCreator = state.isAdminAuthenticated;
                 const creatorFreeSpin = wasCreator ? await requireCreatorSession(true) : false;
                 if (wasCreator && !creatorFreeSpin) throw new Error("Creator session expired. Sign in again before using a showcase spin.");
-                if (!pendingWheelRequestId) pendingWheelRequestId = crypto.randomUUID();
+                if (!creatorFreeSpin && !pendingWheelRequestId) {
+                    pendingWheelRequestId = crypto.randomUUID();
+                    try { localStorage.setItem("dqPendingWheelSpinV1", pendingWheelRequestId); } catch (error) {}
+                }
                 const result = await requireEconomyApi("spin-wheel", { creatorFreeSpin, requestId: pendingWheelRequestId });
-                if (!creatorFreeSpin) pendingWheelRequestId = "";
                 const winIdx = Number(result.prizeIndex);
                 if (!Number.isInteger(winIdx) || winIdx < 0 || winIdx >= WHEEL_PRIZES.length) throw new Error("Invalid server wheel result.");
                 const sliceDeg = 360 / WHEEL_PRIZES.length;
@@ -2574,6 +2576,10 @@ for (const packet of bossPackets) {
                 setTimeout(() => {
                     try {
                         applyAuthoritativeEconomy(result);
+                        if (!creatorFreeSpin) {
+                            pendingWheelRequestId = "";
+                            try { localStorage.removeItem("dqPendingWheelSpinV1"); } catch (error) {}
+                        }
                         if (result.fever) { feverValue = 100; feverActive = true; }
                         saveGame(); renderAll();
                         showToast("Wheel Won: " + WHEEL_PRIZES[winIdx].label + "!", "success");
