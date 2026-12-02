@@ -176,3 +176,9 @@ with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as js:
     subprocess.run(["node", "--check", js.name], check=True)
 
 print("PASS: unique IDs, core panels, local asset, security guards, and JavaScript syntax.")
+
+assert "POND2026" in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
+assert "creator_gift_items" in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
+assert (ROOT / "backend/migrations/0008_creator_multi_gifts.sql").is_file()
+assert "renderPetPortrait" in SOURCE
+assert 'value="pet"' in SOURCE
