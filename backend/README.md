@@ -17,8 +17,9 @@ Cloudflare Worker + D1 + Durable Objects. The backend provides anonymous player 
 - POST /api/session/recover with { "recoveryCode": "..." }
 - GET /api/me with bearer session
 - POST /api/me with { "username": "..." } and bearer session
+- POST /api/me/avatar with an optimized JPEG, PNG, or WebP data URL (authenticated, maximum 64 KB, rate-limited)
 - GET/POST /api/chat with bearer session
-- GET /api/leaderboard
+- GET /api/leaderboard (public top 100; includes each player's stored profile image as `profile_pic`)
 - GET /api/game/state (authenticated; accrues at most 30 seconds of server-timed idle income)
 - POST /api/game/click (authenticated; server-calculated click score, rate-limited to 12 per second)
 - POST /api/game/upgrade with { "upgrade": "beak" } (server checks the balance and fixed upgrade catalogue)
@@ -31,7 +32,7 @@ Cloudflare Worker + D1 + Durable Objects. The backend provides anonymous player 
 1. Create a Cloudflare D1 database named `duck-quack`.
 2. Replace `database_id` in wrangler.toml with its ID.
 3. Set FRONTEND_ORIGIN to the exact GitHub Pages origin.
-4. Apply SQL migrations `0001_initial.sql` through `0006_authoritative_economy.sql` in order to the remote D1 database. With Wrangler, run `npx wrangler d1 migrations apply duck-quack --remote`.
+4. Apply SQL migrations `0001_initial.sql` through `0007_player_avatars.sql` in order to the remote D1 database. With Wrangler, run `npx wrangler d1 migrations apply duck-quack --remote`.
 5. Deploy using `npx wrangler deploy`.
 
 No secret or account-specific ID is committed. The public MQTT/ntfy relays remain untrusted presentation transports.
@@ -71,6 +72,8 @@ The passkey-bound Creator player is identified only by the D1 `creator_passkeys.
 
 
 ## Leaderboard score labels
+
+Player profile images are stored on the authenticated `players` row by `POST /api/me/avatar`. The Worker accepts only bounded JPEG, PNG, or WebP data URLs and rate-limits updates. Existing local profile pictures synchronize when each player next opens the updated game; until then, that player uses the duck fallback. The Worker keeps an avatar-free query fallback during migration rollout, preserving leaderboard scores before migration 0007 is applied.
 
 The leaderboard API returns both current server-verified Quacks from `player_game_state.quacks` and lifetime Quacks from `leaderboard.lifetime_quacks`. The frontend labels current balance as "Current Quacks" and shows lifetime total separately, avoiding confusion between spendable balance and cumulative earned Quacks.
 
