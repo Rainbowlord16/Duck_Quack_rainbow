@@ -8,12 +8,12 @@ A browser-based duck-clicking and progression game with a shared world, player p
 
 - Tap the duck to earn Quacks, buy upgrades, hatch and collect illustrated pets, unlock worlds, and progress through rebirths and ascensions.
 - Creator Gift Plaza supports server-verified Quacks, Gems, Feathers, Void Shards, Relics, and collectible pet gifts.
-- Redeem 100 additional POND2026001-POND2026100 promo codes for server-granted rewards.
+- Redeem 106 server-validated promo codes, including 100 POND2026001-POND2026100 rewards, with duplicate redemption blocked.
 - Customize your player name and profile picture. Optimized profile pictures sync to the player account and appear in the global leaderboard.
 - View live rankings, current Quacks, lifetime totals, rebirths, and player portraits.
 - Join global chat and best-effort real-time world synchronization through MQTT and HTTP relay fallback.
 - Use the profile recovery code to restore the same player on another device.
-- Enjoy responsive pond-themed visuals, in-game confirmation dialogs, and reduced-motion / safe-visual options.
+- Enjoy 21 illustrated SVG world scenes, detailed vector duck and pet portraits, admin gift notifications, in-game confirmation dialogs, and reduced-motion / safe-visual options.
 
 ## Project layout
 
