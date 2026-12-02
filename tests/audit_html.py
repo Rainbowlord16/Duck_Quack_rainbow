@@ -182,3 +182,14 @@ assert "creator_gift_items" in (ROOT / "backend/worker.js").read_text(encoding="
 assert (ROOT / "backend/migrations/0008_creator_multi_gifts.sql").is_file()
 assert "renderPetPortrait" in SOURCE
 assert 'value="pet"' in SOURCE
+
+assert "function buildWorldSceneSvg" in SOURCE
+assert "function renderWorldBackdrop" in SOURCE
+assert "renderWorldBackdrop();" in SOURCE
+assert "refreshCreatorGiftNotifications" in SOURCE
+assert 'for (let i = 1; i <= 100; i++)' in SOURCE
+assert "106 verified codes available" in SOURCE
+assert 'u.pathname==="/api/me/gifts"&&req.method==="GET"' in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
+assert 'myGifts(){return call("/api/me/gifts",{method:"GET"});}' in (ROOT / "backend/client.js").read_text(encoding="utf-8")
+assert 'INSERT INTO creator_gift_items(gift_id' in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
+print("PASS: SVG world scenes, expanded promo catalogue, and Creator gift inbox.")
