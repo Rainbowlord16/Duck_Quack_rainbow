@@ -274,6 +274,17 @@ test("prize wheel rewards are server-authoritative, idempotent, and Creator show
   assert.doesNotMatch(frontend, /Math\.random\(\)[\s\S]{0,180}prizeIndex/);
 });
 
+test("Duck Voice Studio keeps speech preferences local and leaves the server economy untouched", () => {
+  assert.match(frontend, /const AUDIO_PREF_KEY = "dqAudioStudioV1"/);
+  assert.match(frontend, /const QUACK_STYLES/);
+  assert.match(frontend, /function speakDuckVoice\(message,duckIndex=0\)/);
+  assert.match(frontend, /window\.speechSynthesis\.speak\(u\)/);
+  assert.match(frontend, /function buildAudioStudioMarkup\(\)/);
+  assert.match(frontend, /setDuckAudioPref/);
+  assert.doesNotMatch(client, /dqAudioStudioV1|speechPitch|voiceURI/);
+  assert.match(frontend, /if \(Math\.random\(\) < 0\.055\) speakDuckVoice/);
+});
+
 test("Creator weather events render cosmetic rain and storms without minting local rewards", () => {
   assert.match(frontend, /function renderAdminWeatherEvent\(kind, intensity = 100\)/);
   assert.match(frontend, /renderAdminWeatherEvent\(type, intensity\)/);
