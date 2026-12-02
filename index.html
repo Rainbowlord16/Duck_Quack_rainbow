@@ -2789,6 +2789,7 @@ for (const packet of bossPackets) {
             for (const field of ["currentWorld", "skin", "hat", "visor"]) if (result.game[field] !== undefined) state[field] = result.game[field];
             if (result.game.skills && typeof result.game.skills === "object" && !Array.isArray(result.game.skills)) state.skills = { ...result.game.skills };
             if (result.game.potions && typeof result.game.potions === "object" && !Array.isArray(result.game.potions)) state.potions = { ...result.game.potions };
+            renderWorldBackdrop();
         }
 
         async function requireEconomyApi(action, payload = {}) {
