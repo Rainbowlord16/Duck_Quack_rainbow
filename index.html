@@ -250,6 +250,165 @@
             html { scroll-behavior: auto; }
             button:not(:disabled):active, [role="button"]:not([aria-disabled="true"]):active { transform: none; }
         }
+    
+        /* Duck Quack visual refresh: premium midnight pond */
+        :root {
+            --dq-accent: #fbbf24;
+            --dq-aqua: #67e8f9;
+            --dq-ease: cubic-bezier(.2,.75,.25,1);
+            --dq-glass: rgba(10, 22, 39, .78);
+            --dq-line: rgba(148, 213, 229, .18);
+        }
+        body {
+            background:
+                radial-gradient(ellipse at 12% -8%, rgba(14, 165, 233, .20), transparent 38%),
+                radial-gradient(ellipse at 88% 8%, rgba(99, 102, 241, .15), transparent 34%),
+                radial-gradient(ellipse at 50% 100%, rgba(16, 185, 129, .08), transparent 48%),
+                linear-gradient(155deg, #071522 0%, #09111f 48%, #080d19 100%);
+            background-attachment: fixed;
+        }
+        header {
+            background: linear-gradient(110deg, rgba(5, 14, 27, .96), rgba(8, 23, 39, .91) 58%, rgba(13, 18, 39, .94)) !important;
+            border-bottom-color: rgba(103, 232, 249, .17) !important;
+            box-shadow: 0 12px 38px -26px rgba(34, 211, 238, .48), 0 8px 24px -20px #000;
+        }
+        header .max-w-\[1440px\] { min-height: 66px; }
+        header .max-w-\[1440px\] > div:first-child > div:first-child {
+            border: 1px solid rgba(255,255,255,.38);
+            box-shadow: 0 0 0 4px rgba(251,191,36,.07), 0 8px 24px -10px rgba(251,191,36,.65);
+        }
+        header .max-w-\[1440px\] > div:nth-child(2) > div {
+            background: linear-gradient(145deg, rgba(15, 35, 54, .94), rgba(9, 20, 36, .92));
+            border-color: rgba(148, 213, 229, .22);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 5px 14px -12px rgba(0,0,0,.9);
+        }
+        header .max-w-\[1440px\] > div:nth-child(2) > div:first-child { border-color: rgba(251,191,36,.34); }
+        #gameAppRoot { padding-top: 1.15rem; padding-bottom: 2.5rem; gap: 1rem; }
+        .panel-card {
+            position: relative;
+            background: linear-gradient(145deg, rgba(13, 29, 48, .91), rgba(8, 18, 33, .88)) !important;
+            border: 1px solid var(--dq-line) !important;
+            border-radius: 1.25rem !important;
+            box-shadow: 0 18px 48px -30px rgba(0,0,0,.92), inset 0 1px 0 rgba(255,255,255,.045) !important;
+            backdrop-filter: blur(18px) saturate(125%);
+            -webkit-backdrop-filter: blur(18px) saturate(125%);
+        }
+        .panel-card::before {
+            content: "";
+            position: absolute;
+            inset: 0 12% auto;
+            height: 1px;
+            pointer-events: none;
+            background: linear-gradient(90deg, transparent, rgba(125,211,252,.35), rgba(251,191,36,.2), transparent);
+            opacity: .85;
+        }
+        .panel-subcard {
+            background: linear-gradient(145deg, rgba(19, 42, 62, .78), rgba(11, 25, 43, .76)) !important;
+            border-color: rgba(125, 211, 252, .16) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+        }
+        .panel-card h2 { color: #dbeafe; letter-spacing: .105em; }
+        .panel-card button:not(#heroDuckBtn) {
+            border-radius: .82rem;
+            transition: transform .2s var(--dq-ease), box-shadow .2s var(--dq-ease), filter .2s var(--dq-ease), border-color .2s var(--dq-ease);
+        }
+        .panel-card button:not(#heroDuckBtn):hover:not(:disabled) {
+            filter: brightness(1.12);
+            box-shadow: 0 9px 22px -17px rgba(103,232,249,.75);
+            transform: translateY(-1px);
+        }
+        .panel-card button:focus-visible, header button:focus-visible {
+            outline: 2px solid #67e8f9;
+            outline-offset: 3px;
+        }
+        #duckStagePanel {
+            background: radial-gradient(ellipse at 50% 0%, rgba(14,165,233,.12), transparent 55%), linear-gradient(145deg, rgba(13, 34, 54, .96), rgba(9, 18, 36, .94)) !important;
+            border-color: rgba(103, 232, 249, .25) !important;
+            box-shadow: 0 24px 64px -38px rgba(34,211,238,.3), 0 18px 48px -30px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.07) !important;
+        }
+        #duckArenaBox {
+            height: clamp(225px, 27vw, 315px);
+            background: radial-gradient(circle at 50% 42%, rgba(34,211,238,.16), transparent 34%), radial-gradient(ellipse at 50% 100%, rgba(14,165,233,.23), transparent 67%), linear-gradient(180deg, rgba(12, 35, 57, .88), rgba(7, 17, 34, .97)) !important;
+            border-color: rgba(103,232,249,.24) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -28px 55px -48px rgba(34,211,238,.55), 0 18px 34px -26px #000;
+        }
+        #duckArenaBox::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: .24;
+            background-image: linear-gradient(rgba(125,211,252,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(125,211,252,.12) 1px, transparent 1px);
+            background-size: 34px 34px;
+            mask-image: linear-gradient(to bottom, rgba(0,0,0,.45), transparent 85%);
+        }
+        #heroDuckBtn {
+            filter: drop-shadow(0 15px 22px rgba(0,0,0,.42)) drop-shadow(0 0 24px rgba(251,191,36,.18));
+            transition: transform .22s var(--dq-ease), filter .22s var(--dq-ease);
+        }
+        #heroDuckBtn:hover {
+            transform: translateY(-3px) scale(1.045);
+            filter: drop-shadow(0 20px 26px rgba(0,0,0,.46)) drop-shadow(0 0 30px rgba(251,191,36,.28));
+        }
+        #heroDuckBtn:active { transform: scale(.94); }
+        #feverBarFill { box-shadow: 0 0 14px rgba(251,146,60,.38); }
+        #weatherBadge, #comboBadge, #worldBoostBadge, #chatOnlineBadge {
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 5px 14px -12px rgba(0,0,0,.8);
+        }
+        #globalChatFeed {
+            background: linear-gradient(145deg, rgba(4, 13, 26, .94), rgba(9, 23, 39, .94)) !important;
+            border-color: rgba(103,232,249,.16) !important;
+            box-shadow: inset 0 2px 12px rgba(0,0,0,.25);
+        }
+        #globalChatInput, input, select, textarea {
+            background-color: rgba(5, 16, 30, .88);
+            border-color: rgba(125, 211, 252, .2);
+        }
+        #globalChatInput:focus, input:focus, select:focus, textarea:focus {
+            border-color: rgba(103,232,249,.72);
+            box-shadow: 0 0 0 3px rgba(34,211,238,.1);
+        }
+        #equippedPetsGrid > *, #worldsList > *, #upgradesList > * {
+            transition: border-color .18s var(--dq-ease), background-color .18s var(--dq-ease), transform .18s var(--dq-ease);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb { background: linear-gradient(180deg, rgba(103,232,249,.48), rgba(99,102,241,.42)); }
+        [role="dialog"] {
+            border: 1px solid rgba(125,211,252,.2);
+            box-shadow: 0 28px 90px -34px rgba(0,0,0,.95), 0 0 45px -30px rgba(34,211,238,.4);
+            backdrop-filter: blur(22px);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .panel-card { transition: border-color .22s var(--dq-ease), box-shadow .22s var(--dq-ease), transform .22s var(--dq-ease); }
+            .panel-card:hover {
+                border-color: rgba(103,232,249,.28) !important;
+                box-shadow: 0 22px 54px -32px rgba(34,211,238,.22), 0 18px 48px -30px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.055) !important;
+            }
+        }
+        @media (max-width: 639px) {
+            header .max-w-\[1440px\] { row-gap: .65rem; padding-top: .65rem; padding-bottom: .65rem; }
+            header .max-w-\[1440px\] > div:nth-child(2) {
+                order: 3;
+                width: 100%;
+                justify-content: space-between;
+                gap: .4rem;
+            }
+            header .max-w-\[1440px\] > div:nth-child(2) > div {
+                flex: 1 1 0;
+                justify-content: center;
+                padding-left: .55rem;
+                padding-right: .55rem;
+            }
+            header .max-w-\[1440px\] > div:nth-child(3) { order: 2; }
+            #gameAppRoot { padding-left: .75rem; padding-right: .75rem; padding-top: .85rem; gap: .85rem; }
+            #duckStagePanel { padding: 1rem; }
+            #duckArenaBox { height: 235px; }
+            .panel-card { border-radius: 1.1rem !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .panel-card, .panel-card button:not(#heroDuckBtn), #heroDuckBtn { transition: none !important; }
+            .panel-card:hover, .panel-card button:not(#heroDuckBtn):hover { transform: none !important; }
+        }
+
     </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
