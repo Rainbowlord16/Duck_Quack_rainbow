@@ -604,6 +604,99 @@
             html, body { min-height: 100%; overscroll-behavior: none; }
             body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
         }
+
+        /* Focus Stage: hide the surrounding game chrome and let the arena own the viewport. */
+        body.stage-focus-mode { overflow-x: hidden; }
+        body.stage-focus-mode > header { display: none !important; }
+        body.stage-focus-mode #gameAppRoot {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) !important;
+            width: 100% !important;
+            max-width: none !important;
+            min-height: 100svh;
+            margin: 0 !important;
+            padding: clamp(8px, 1.6vw, 22px) !important;
+            gap: 0 !important;
+            align-items: stretch !important;
+        }
+        body.stage-focus-mode #gameAppRoot > section { display: none !important; }
+        body.stage-focus-mode #gameAppRoot > section:nth-child(2) {
+            display: block !important;
+            grid-column: 1 / -1 !important;
+            width: 100% !important;
+            min-width: 0;
+        }
+        body.stage-focus-mode #gameAppRoot > section:nth-child(2) > :not(#duckStagePanel) { display: none !important; }
+        body.stage-focus-mode #duckStagePanel {
+            width: 100% !important;
+            min-height: calc(100svh - 24px);
+            padding: clamp(10px, 2vw, 24px) !important;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border-radius: clamp(18px, 2.5vw, 34px) !important;
+        }
+        body.stage-focus-mode #duckStagePanel > div:nth-child(2) { display: none !important; }
+        body.stage-focus-mode #duckStagePanel > div:first-child {
+            justify-content: flex-end !important;
+            margin-bottom: 10px !important;
+        }
+        body.stage-focus-mode #weatherBadge,
+        body.stage-focus-mode #comboBadge { display: none !important; }
+        body.stage-focus-mode #duckArenaBox,
+        body.stage-focus-mode #duckArenaBox.is-expanded {
+            flex: 1 1 auto;
+            width: 100% !important;
+            height: min(78svh, 900px) !important;
+            min-height: 420px;
+            max-height: none !important;
+            border-radius: clamp(18px, 2.5vw, 34px) !important;
+        }
+        @media (max-width: 640px) {
+            body.stage-focus-mode #gameAppRoot { padding: 6px !important; }
+            body.stage-focus-mode #duckStagePanel { min-height: calc(100svh - 12px); padding: 8px !important; }
+            body.stage-focus-mode #duckArenaBox,
+            body.stage-focus-mode #duckArenaBox.is-expanded {
+                height: 78svh !important;
+                min-height: 360px;
+            }
+        }
+        /* Admin weather events are CSS animations; JS only starts/stops the event layer. */
+        .dq-admin-rain-glow {
+            position: fixed; inset: 0;
+            background: radial-gradient(ellipse at 50% 0%, rgba(56,189,248,.17), transparent 62%);
+            animation: dqAdminRainGlow 1.4s ease-in-out infinite alternate;
+        }
+        .dq-admin-storm-wash {
+            position: fixed; inset: 0;
+            background: radial-gradient(ellipse at 50% -10%, rgba(168,85,247,.24), transparent 60%), linear-gradient(135deg, rgba(14,165,233,.08), rgba(99,102,241,.1));
+            animation: dqAdminStormFlash 1.1s ease-in-out infinite alternate;
+        }
+        .dq-admin-storm-mega {
+            background: radial-gradient(ellipse at 50% -10%, rgba(250,204,21,.3), transparent 55%), linear-gradient(135deg, rgba(239,68,68,.16), rgba(99,102,241,.18));
+            animation-duration: .55s;
+        }
+        .dq-admin-rain-item {
+            position: fixed; top: -12vh; z-index: 2; pointer-events: none;
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,.45));
+            animation-name: dqAdminRainFall; animation-timing-function: linear; animation-iteration-count: infinite;
+            will-change: transform;
+        }
+        @keyframes dqAdminRainFall {
+            from { transform: translate3d(0,-12vh,0) rotate(-18deg); }
+            to { transform: translate3d(8vw,115vh,0) rotate(360deg); }
+        }
+        @keyframes dqAdminStormFlash {
+            from { opacity: .38; filter: saturate(1); }
+            to { opacity: 1; filter: saturate(1.8); }
+        }
+        @keyframes dqAdminRainGlow {
+            from { opacity: .35; }
+            to { opacity: .9; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .dq-admin-rain-item, .dq-admin-storm-wash, .dq-admin-rain-glow { animation-duration: 8s !important; }
+        }
 </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
@@ -2623,6 +2716,35 @@ for (const packet of bossPackets) {
             finally { adminEventPollInFlight = false; }
         }
 
+        function renderAdminWeatherEvent(kind, intensity = 100) {
+            const layer = document.getElementById("adminFxOverlay");
+            if (!layer) return;
+            const isBread = kind === "RAIN_BREAD";
+            const isGems = kind === "RAIN_GEMS";
+            const isMega = kind === "MEGA_STORM";
+            const symbol = isBread ? "🍞" : isGems ? "💎" : (isMega ? "⚡" : "🌈");
+            const count = Math.min(64, Math.max(24, Math.round(24 + intensity / 100)));
+            const particles = Array.from({ length: count }, (_, i) => {
+                const left = (i * 37 + 11) % 100;
+                const delay = ((i * 13) % 38) / 10;
+                const duration = 2.5 + ((i * 7) % 24) / 10;
+                const size = 19 + ((i * 11) % 17);
+                return '<span class="dq-admin-rain-item" style="left:' + left + '%;animation-delay:-' + delay + 's;animation-duration:' + duration + 's;font-size:' + size + 'px">' + symbol + '</span>';
+            }).join("");
+            const storm = !isBread && !isGems;
+            layer.classList.remove("hidden");
+            layer.innerHTML = (storm
+                ? '<div class="dq-admin-storm-wash' + (isMega ? ' dq-admin-storm-mega' : '') + '"></div>'
+                : '<div class="dq-admin-rain-glow"></div>') + particles;
+            window.setTimeout(() => {
+                if (layer.dataset.eventKind !== kind) return;
+                layer.classList.add("hidden");
+                layer.innerHTML = "";
+                delete layer.dataset.eventKind;
+            }, storm ? 9000 : 12000);
+            layer.dataset.eventKind = kind;
+        }
+
         function applyAdminAbuseEvent(evt, isVerifiedServerEvent = false) {
             // Only server-ledger events are trusted; public MQTT and ntfy event packets are ignored.
             const incomingType = String(evt?.type || "").toUpperCase();
@@ -2631,10 +2753,12 @@ for (const packet of bossPackets) {
 
 
             const target = (evt.targetPlayer || "ALL").trim();
+            const targetLabel = String(evt.targetLabel || "").trim().toLowerCase();
             const isTargetedAtMe =
                 target === "ALL" ||
                 target.toLowerCase() === state.playerName.toLowerCase() ||
-                target === state.accountSlotId;
+                target === state.accountSlotId ||
+                (targetLabel && targetLabel === state.playerName.toLowerCase());
 
             if (!isTargetedAtMe) return;
 
@@ -2644,7 +2768,7 @@ for (const packet of bossPackets) {
             const rawType = (evt.type || "").toUpperCase();
             const type = rawType.replace(/_\d{2}$/, "");
             const intensity = Math.max(1, Math.min(5000, Number.parseInt(evt.arg, 10) || 100));
-            const variantNumber = Number(rawType.match(/_(\\d{2})$/)?.[1] || 0);
+            const variantNumber = Number(rawType.match(/_(\d{2})$/)?.[1] || 0);
             const fxScale = Math.min(2.5, (0.75 + intensity / 2000) * (1 + Math.max(0, variantNumber - 1) * 0.015));
             const root = document.getElementById("gameAppRoot");
             const fxLayer = document.getElementById("adminFxOverlay");
@@ -2814,8 +2938,12 @@ for (const packet of bossPackets) {
             } else if (type === "RAINBOW_STORM" || type === "MEGA_STORM") {
                 state.adminServerMult = type === "MEGA_STORM" ? 10000 : 100;
                 state.adminServerMultEndsAt = Date.now() + 60000;
+                renderAdminWeatherEvent(type, intensity);
                 showToast(`🌈 ${state.adminServerMult}x SERVER STORM ACTIVE FOR 60s!`, "success");
-            } else if (["RAIN_GEMS", "GIFT_GEMS", "RAIN_BREAD", "GIFT_QUACKS", "GIVE_PETS", "RICH", "REBIRTH_BOOST", "VOID_BOOST", "UNLOCK_WORLDS"].includes(type)) {
+            } else if (type === "RAIN_BREAD" || type === "RAIN_GEMS") {
+                renderAdminWeatherEvent(type, intensity);
+                showToast(type === "RAIN_BREAD" ? "🍞 GOLDEN BREAD RAIN!" : "💎 GEM RAIN!", "success");
+            } else if (["GIFT_GEMS", "GIFT_QUACKS", "GIVE_PETS", "RICH", "REBIRTH_BOOST", "VOID_BOOST", "UNLOCK_WORLDS"].includes(type)) {
                 showToast("This Creator reward requires the secure Worker grant service. No local balance or inventory was changed.", "info");
             } else if (type === "MAX_FEVER") {
                 feverValue = 100;
@@ -3212,10 +3340,12 @@ for (const packet of bossPackets) {
         function syncCompactStageUI() {
             const box = document.getElementById("duckArenaBox");
             const btn = document.getElementById("stageSizeToggleBtn");
+            document.body.classList.toggle("stage-focus-mode", !state.compactStage);
             if (box) box.classList.toggle("is-expanded", !state.compactStage);
             if (btn) {
                 btn.textContent = state.compactStage ? "Expand Stage" : "Compact Stage";
                 btn.setAttribute("aria-expanded", String(!state.compactStage));
+                btn.setAttribute("aria-label", state.compactStage ? "Expand stage and hide distractions" : "Compact stage and restore the full interface");
             }
         }
 
