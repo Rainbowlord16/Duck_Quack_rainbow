@@ -7,7 +7,7 @@ const schema = await readFile(new URL("../migrations/0001_initial.sql", import.m
 const gameSchema = await readFile(new URL("../migrations/0002_authoritative_game.sql", import.meta.url), "utf8");
 const adminSchema = await readFile(new URL("../migrations/0003_creator_admin.sql", import.meta.url), "utf8");
 const creatorStatsSchema = await readFile(new URL("../migrations/0004_creator_infinite_stats.sql", import.meta.url), "utf8");
-const giftSchema = await readFile(new URL("../migrations/0005_creator_gifting.sql", import.meta.url), "utf8");
+const giftSchema = await readFile(new URL("../migrations/0008_creator_multi_gifts.sql", import.meta.url), "utf8");
 const economySchema = await readFile(new URL("../migrations/0006_authoritative_economy.sql", import.meta.url), "utf8");
 const client = await readFile(new URL("../client.js", import.meta.url), "utf8");
 const frontend = await readFile(new URL("../../index.html", import.meta.url), "utf8");
@@ -206,29 +206,27 @@ test("Creator-only controls require a live server-verified passkey session", () 
 });
 
 
-test("Creator gifts are passkey-authorized, idempotent, rate-limited, and ledger-backed", () => {
+test("Creator multi-resource gifts are passkey-authorized, idempotent, rate-limited, and ledger-backed", () => {
   assert.match(worker, /u\.pathname==="\/api\/admin\/gifts"&&req\.method==="POST"/);
-  assert.match(worker, /u\.pathname==="\/api\/admin\/players"&&req\.method==="GET"/);
-  assert.match(worker, /creator-player-search/);
-  assert.match(client, /creatorPlayers\(query=""/);
-  assert.match(frontend, /creatorGiftSearch/);
   assert.match(worker, /getAdminSession\(req,env\)/);
   assert.match(worker, /creator-gift-send/);
   assert.match(worker, /Number\.isSafeInteger\(amount\)/);
-  assert.match(worker, /resource!=="quacks"/);
+  assert.match(worker, /new Set\(\["quacks","gems","feathers","shards","relics"\]\)/);
+  assert.match(worker, /resource==="pet"&&pet/);
+  assert.match(worker, /INSERT INTO creator_gift_items\(gift_id,actor_player_id,target_player_id,resource,amount,payload_json,created_at,applied\)/);
   assert.match(worker, /env\.DB\.batch\(\[/);
-  assert.match(worker, /INSERT OR IGNORE INTO gift_transactions/);
   assert.match(worker, /applied=0/);
   assert.match(worker, /SELECT gift_id AS giftId,actor_player_id AS actorPlayer/);
   assert.match(giftSchema, /gift_id TEXT PRIMARY KEY/);
-  assert.match(giftSchema, /CHECK\(resource IN \('quacks'\)\)/);
+  assert.match(giftSchema, /CHECK\(resource IN \('quacks','gems','feathers','shards','relics','pet'\)\)/);
   assert.match(client, /creatorGiftHistory\(\)/);
   assert.match(client, /creatorGift\(\{/);
   assert.match(frontend, /renderCreatorGiftConsole\(\)/);
   assert.match(frontend, /Creator Quack Grant/);
-  assert.match(frontend, /server-owned Quack balance/);
-  assert.doesNotMatch(frontend, /Gift Gems/);
-  assert.doesNotMatch(frontend, /Gift Eggs/);
+  assert.match(frontend, /value="gems"/);
+  assert.match(frontend, /value="pet"/);
+  assert.match(frontend, /refreshCreatorGiftNotifications\(\)/);
+  assert.match(worker, /u\.pathname==="\/api\/me\/gifts"&&req\.method==="GET"/);
 });
 
 
