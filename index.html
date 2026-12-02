@@ -2532,13 +2532,18 @@ for (const packet of bossPackets) {
                 // Accept camelCase and D1 snake_case during staggered Worker deployments.
                 const snakeField = field.replace(/[A-Z]/g, letter => "_" + letter.toLowerCase());
                 const supplied = game[field] ?? game[snakeField];
-                // Older Workers may not return currencies/progression added by later migrations.
-                // Preserve the last known value instead of rejecting the entire authoritative refresh.
-                const rawValue = supplied === undefined && optionalFields.includes(field)
-                    ? (state[field] ?? 0)
-                    : supplied;
-                const value = Number(rawValue);
-                if (!Number.isSafeInteger(value) || value < 0) throw new Error("The server returned an invalid " + field + " value.");
+                const fallback = state[field] ?? 0;
+                const value = Number(supplied === undefined ? fallback : supplied);
+                // Optional fields were introduced by newer Workers. If an older or partially
+                // deployed Worker omits or misformats one, retain the last verified value.
+                // Core balances remain strict because silently retaining them could hide a real sync failure.
+                if (!Number.isSafeInteger(value) || value < 0) {
+                    if (optionalFields.includes(field)) {
+                        verified[field] = fallback;
+                        continue;
+                    }
+                    throw new Error("The server returned an invalid " + field + " value.");
+                }
                 verified[field] = value;
             }
             if (!game.upgrades || typeof game.upgrades !== "object" || Array.isArray(game.upgrades)) throw new Error("The server returned invalid upgrade data.");
