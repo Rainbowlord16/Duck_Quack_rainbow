@@ -1046,7 +1046,7 @@
                     </button>
                     <button onclick="openModal('choir')" class="p-2.5 rounded-xl bg-gradient-to-r from-amber-500/15 via-pink-500/15 to-cyan-500/15 hover:brightness-125 border border-amber-400/35 text-center transition flex items-center justify-center gap-2 col-span-2">
                         <svg viewBox="0 0 24 24" class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                        <span class="text-xs font-extrabold text-amber-200">12-Duck Rainbow Quack Choir</span>
+                        <span class="text-xs font-extrabold text-amber-200">Duck Voice Studio & Rainbow Choir</span>
                     </button>
                 </div>
             </div>
@@ -2014,6 +2014,18 @@ for (const packet of bossPackets) {
            ========================================================================= */
         let audioCtx = null;
         let masterLimiter = null;
+        const AUDIO_PREF_KEY = "dqAudioStudioV1";
+        const QUACK_STYLES = { classic:{label:"Classic",pitch:1,wave:"sawtooth",filter:1}, tiny:{label:"Tiny",pitch:1.55,wave:"triangle",filter:1.35}, bass:{label:"Deep Pond",pitch:.68,wave:"square",filter:.72}, robot:{label:"Mecha Duck",pitch:1.18,wave:"sawtooth",filter:2.1}, honk:{label:"Goose Honk",pitch:.86,wave:"square",filter:1.55} };
+        function loadDuckAudioPrefs(){const defaults={quacks:true,speech:false,quackStyle:"classic",voiceURI:"",speechRate:1,speechPitch:1.12};try{const saved=JSON.parse(localStorage.getItem(AUDIO_PREF_KEY)||"{}");return {...defaults,...saved,quackStyle:QUACK_STYLES[saved.quackStyle]?saved.quackStyle:"classic"};}catch(error){return defaults;}}
+        let duckAudioPrefs=loadDuckAudioPrefs(),lastDuckSpeechAt=0;
+        function saveDuckAudioPrefs(){try{localStorage.setItem(AUDIO_PREF_KEY,JSON.stringify(duckAudioPrefs));}catch(error){}}
+        function setDuckAudioPref(key,value){if(key==="quacks"||key==="speech")duckAudioPrefs[key]=Boolean(value);else if(key==="quackStyle"&&QUACK_STYLES[value])duckAudioPrefs.quackStyle=value;else if(key==="voiceURI")duckAudioPrefs.voiceURI=String(value).slice(0,180);else if(key==="speechRate")duckAudioPrefs.speechRate=Math.max(.75,Math.min(1.25,Number(value)||1));else if(key==="speechPitch")duckAudioPrefs.speechPitch=Math.max(.65,Math.min(1.7,Number(value)||1.12));saveDuckAudioPrefs();if(activeModalId==="choir")refreshAudioStudioControls();}
+        function getDuckSpeechVoices(){return ("speechSynthesis" in window)?window.speechSynthesis.getVoices().filter(v=>/^en([_-]|$)/i.test(v.lang||"")):[];}
+        function speakDuckVoice(message,duckIndex=0){if(!state.soundOn||!duckAudioPrefs.speech||!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return false;const now=Date.now();if(now-lastDuckSpeechAt<4800||window.speechSynthesis.speaking)return false;const u=new SpeechSynthesisUtterance(String(message).slice(0,100)),voices=getDuckSpeechVoices(),voice=voices.find(v=>v.voiceURI===duckAudioPrefs.voiceURI)||voices[0];if(voice)u.voice=voice;u.rate=duckAudioPrefs.speechRate;u.pitch=Math.max(.65,Math.min(1.7,duckAudioPrefs.speechPitch+((duckIndex%5)-2)*.07));u.volume=.82;u.onerror=()=>{};try{window.speechSynthesis.speak(u);lastDuckSpeechAt=now;return true;}catch(error){return false;}}
+        function buildAudioStudioMarkup(){const voices=getDuckSpeechVoices(),vo=voices.map(v=>'<option value="'+escapeHtmlText(v.voiceURI)+'" '+(v.voiceURI===duckAudioPrefs.voiceURI?"selected":"")+'>'+escapeHtmlText(v.name)+' · '+escapeHtmlText(v.lang)+'</option>').join(""),styles=Object.entries(QUACK_STYLES).map(([id,v])=>'<option value="'+id+'" '+(duckAudioPrefs.quackStyle===id?"selected":"")+'>'+v.label+'</option>').join("");return '<section class="panel-subcard rounded-2xl p-4 space-y-3"><div><div class="text-sm font-extrabold text-white">🎙️ Duck Voice Studio</div><p class="text-[10px] text-slate-400">Distinct quack styles and optional spoken duck reactions</p></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><label class="flex items-center justify-between rounded-xl bg-slate-950/50 p-3 text-xs font-bold">Quack effects<input type="checkbox" '+(duckAudioPrefs.quacks?"checked":"")+' onchange="setDuckAudioPref(\'quacks\',this.checked)" class="accent-cyan-400"></label><label class="flex items-center justify-between rounded-xl bg-slate-950/50 p-3 text-xs font-bold">Spoken duck voices<input type="checkbox" '+(duckAudioPrefs.speech?"checked":"")+' onchange="setDuckAudioPref(\'speech\',this.checked)" class="accent-cyan-400"></label></div><label class="block text-[10px] font-bold text-slate-300">Quack personality<select class="mt-1 w-full rounded-xl bg-slate-950 border border-cyan-300/20 p-2.5 text-xs" onchange="setDuckAudioPref(\'quackStyle\',this.value)">'+styles+'</select></label><label class="block text-[10px] font-bold text-slate-300">Spoken voice<select class="mt-1 w-full rounded-xl bg-slate-950 border border-cyan-300/20 p-2.5 text-xs" onchange="setDuckAudioPref(\'voiceURI\',this.value)"><option value="">System default English voice</option>'+vo+'</select></label><div class="grid grid-cols-2 gap-3"><label class="text-[10px] font-bold text-slate-300">Speech pitch<input type="range" min=".65" max="1.7" step=".05" value="'+duckAudioPrefs.speechPitch+'" oninput="setDuckAudioPref(\'speechPitch\',this.value)" class="mt-2 w-full accent-cyan-400"></label><label class="text-[10px] font-bold text-slate-300">Speech speed<input type="range" min=".75" max="1.25" step=".05" value="'+duckAudioPrefs.speechRate+'" oninput="setDuckAudioPref(\'speechRate\',this.value)" class="mt-2 w-full accent-cyan-400"></label></div><div class="flex flex-wrap gap-2"><button onclick="testDuckVoice()" class="rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-300 px-4 py-2 text-xs font-extrabold text-slate-950">▶ Test spoken duck</button><button onclick="testDuckQuack()" class="rounded-xl border border-white/15 bg-slate-800 px-4 py-2 text-xs font-extrabold text-white">♪ Test quack</button></div><p class="text-[9px] text-slate-500">Speech uses voices installed on this device. Voice settings stay local and are never sent to the game server.</p></section>';}
+        function refreshAudioStudioControls(){const host=document.getElementById("duckAudioStudio");if(host)host.innerHTML=buildAudioStudioMarkup();}
+        function testDuckVoice(){if(!("speechSynthesis" in window)){showToast("Spoken voices are not supported on this device.","error");return;}duckAudioPrefs.speech=true;saveDuckAudioPrefs();lastDuckSpeechAt=0;if(!speakDuckVoice("Hello there! Ready to make a little pond noise?",3))showToast("No English speech voice is available yet. Try again in a moment.","info");refreshAudioStudioControls();}
+        function testDuckQuack(){if(!state.soundOn){showToast("Turn game audio on first.","info");return;}const old=duckAudioPrefs.quacks;duckAudioPrefs.quacks=true;playQuackSound(1);duckAudioPrefs.quacks=old;}
 
         function ensureAudioContext() {
             if (!state.soundOn) return null;
@@ -2036,21 +2048,23 @@ for (const packet of bossPackets) {
         }
 
         function playQuackSound(pitchMult = 1.0) {
+            if (!duckAudioPrefs.quacks) return;
             const ctx = ensureAudioContext();
             if (!ctx) return;
+            const style = QUACK_STYLES[duckAudioPrefs.quackStyle] || QUACK_STYLES.classic;
             const now = ctx.currentTime;
             const osc = ctx.createOscillator();
             const filter = ctx.createBiquadFilter();
             const gain = ctx.createGain();
 
-            osc.type = "sawtooth";
-            const baseFreq = 260 * pitchMult;
+            osc.type = style.wave;
+            const baseFreq = 260 * pitchMult * style.pitch;
             osc.frequency.setValueAtTime(baseFreq, now);
             osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.48, now + 0.045);
             osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.72, now + 0.14);
 
             filter.type = "bandpass";
-            filter.frequency.setValueAtTime(980 * pitchMult, now);
+            filter.frequency.setValueAtTime(980 * pitchMult * style.filter, now);
             filter.Q.setValueAtTime(3.2, now);
 
             gain.gain.setValueAtTime(0.001, now);
@@ -2305,6 +2319,7 @@ for (const packet of bossPackets) {
                         }
                     }
                     playQuackSound(result.isCrit ? 1.32 : 0.95 + Math.random() * 0.14);
+                    if (Math.random() < 0.055) speakDuckVoice(result.isCrit ? "Whoa! Critical quack!" : ["Quack yeah!","More bread, please!","Pond power!","That was a good one!"][Math.floor(Math.random() * 4)],0);
                     spawnFloatingGain((result.isCrit ? "CRIT! +" : "+") + formatNum(Number(game.clickPower) || 1), result.isCrit ? "#fb7185" : "#fde047");
                     if (Number(result.gemGain) > 0) spawnFloatingGain("+" + formatNum(result.gemGain) + " GEM", "#22d3ee");
                     if (!state.isAdminAuthenticated && Math.random() < 0.0025) triggerPhotoJumpscare();
@@ -2481,6 +2496,7 @@ for (const packet of bossPackets) {
                 osc.start(now);
                 osc.stop(now + 0.34);
             }
+            speakDuckVoice(duck.name + " says quack!",idx);
             // Choir performance is cosmetic. Quack balances only change through Worker transactions.
             renderHud();
         }
@@ -2535,9 +2551,11 @@ for (const packet of bossPackets) {
 
         async function spinPrizeWheel() {
             if (isWheelSpinning) return;
-            const creatorFreeSpin = state.isAdminAuthenticated && await requireCreatorSession(true);
             isWheelSpinning = true;
+            const spinButton = document.getElementById("spinWheelButton");
+            if (spinButton) { spinButton.disabled = true; spinButton.textContent = "VERIFYING SPIN…"; }
             try {
+                const creatorFreeSpin = state.isAdminAuthenticated && await requireCreatorSession(true);
                 const result = await requireEconomyApi("spin-wheel", { creatorFreeSpin });
                 const winIdx = Number(result.prizeIndex);
                 if (!Number.isInteger(winIdx) || winIdx < 0 || winIdx >= WHEEL_PRIZES.length) throw new Error("Invalid server wheel result.");
@@ -2546,6 +2564,7 @@ for (const packet of bossPackets) {
                 const svg = document.getElementById("fortuneWheelSvg");
                 if (svg) svg.style.transform = "rotate(" + wheelAngle + "deg)";
                 playQuackSound(1.25);
+                if (spinButton) spinButton.textContent = "SPINNING…";
                 setTimeout(() => {
                     try {
                         applyAuthoritativeEconomy(result);
@@ -2553,9 +2572,9 @@ for (const packet of bossPackets) {
                         saveGame(); renderAll();
                         showToast("Wheel Won: " + WHEEL_PRIZES[winIdx].label + "!", "success");
                     } catch (error) { showToast(error.message, "error"); }
-                    finally { isWheelSpinning = false; }
+                    finally { isWheelSpinning = false; if (activeModalId === "wheel") openModal("wheel"); }
                 }, 3250);
-            } catch (error) { isWheelSpinning = false; showToast(error.message || "Wheel spin could not be verified.", "error"); }
+            } catch (error) { isWheelSpinning = false; if (activeModalId === "wheel") openModal("wheel"); showToast(error.message || "Wheel spin could not be verified.", "error"); }
         }
 
         /* =========================================================================
@@ -3373,6 +3392,7 @@ for (const packet of bossPackets) {
 
         function toggleSound() {
             state.soundOn = !state.soundOn;
+            if (!state.soundOn && "speechSynthesis" in window) window.speechSynthesis.cancel();
             saveGame();
             renderHud();
         }
@@ -3933,17 +3953,7 @@ for (const packet of bossPackets) {
                 </div>`;
             } else if (id === "wheel") {
                 title.textContent = "Fortune Prize Wheel";
-                body.innerHTML = `<div class="text-center space-y-4 py-2">
-                    <div class="relative inline-block">
-                        <div class="text-2xl text-amber-300 font-extrabold leading-none mb-1">▼</div>
-                        ${buildSpinWheelSvgMarkup()}
-                    </div>
-                    <div>
-                        <button onclick="spinPrizeWheel()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 font-extrabold text-xs shadow-lg">
-                            ${state.isAdminAuthenticated ? "FREE CREATOR SPIN!" : "Spin Wheel (100 Gems)"}
-                        </button>
-                    </div>
-                </div>`;
+                body.innerHTML = `<div class="space-y-4 py-2"><div class="rounded-2xl border border-amber-300/20 bg-gradient-to-br from-amber-400/10 via-fuchsia-500/5 to-cyan-400/10 p-4 text-center"><div class="text-[10px] font-extrabold uppercase tracking-[.22em] text-amber-200">✦ Fortune engine ✦</div><div class="relative mx-auto mt-3 w-fit"><div class="absolute -top-3 left-1/2 z-10 -translate-x-1/2 text-3xl text-amber-200">▼</div><div class="rounded-full border-[5px] border-amber-200/70 bg-slate-950 p-1 shadow-[0_0_45px_rgba(251,191,36,.18)]">${buildSpinWheelSvgMarkup()}</div></div><p class="mt-3 text-[10px] text-slate-300">${state.isAdminAuthenticated ? "Creator showcase spin · no economy changes" : "100 Gems per spin · rewards verified by the game server"}</p></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${WHEEL_PRIZES.map((p,i) => `<div class="rounded-xl border border-white/10 bg-slate-950/45 p-2 text-center"><span class="block text-[9px] font-extrabold text-slate-300">PRIZE ${i+1}</span><span class="mt-1 block text-[10px] font-extrabold text-white">${escapeHtmlText(p.label)}</span></div>`).join("")}</div><button id="spinWheelButton" onclick="spinPrizeWheel()" ${isWheelSpinning ? "disabled" : ""} class="w-full rounded-xl bg-gradient-to-r from-amber-300 via-orange-400 to-pink-500 px-6 py-3 text-sm font-black text-slate-950 shadow-[0_12px_30px_-14px_rgba(251,191,36,.8)] disabled:cursor-wait disabled:opacity-55">${isWheelSpinning ? "SPINNING…" : state.isAdminAuthenticated ? "✦ CREATOR SHOWCASE SPIN" : "✦ SPIN THE WHEEL · 100 GEMS"}</button><p class="text-center text-[9px] text-slate-500">Each paid spin is one server-verified transaction. Reopening the modal cannot create extra rewards.</p></div>`;
             } else if (id === "arcade") {
                 title.textContent = "Golden Bread Arcade";
                 body.innerHTML = `<div class="panel-subcard rounded-2xl p-5 text-center space-y-3">
@@ -4019,6 +4029,7 @@ for (const packet of bossPackets) {
             } else if (id === "choir") {
                 title.textContent = "12-Duck Rainbow Quack Choir";
                 body.innerHTML = `<div class="space-y-4">
+                    <div id="duckAudioStudio">${buildAudioStudioMarkup()}</div>
                     <div class="flex flex-wrap gap-1.5 justify-center">
                         <button onclick="playDuckChoirSong('anthem')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">▶ Duck Anthem</button>
                         <button onclick="playDuckChoirSong('scale')" class="px-3 py-1.5 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-xs">▶ 12-Duck Scale</button>
@@ -4165,6 +4176,7 @@ for (const packet of bossPackets) {
             activeModalId = null;
             const backdrop = document.getElementById("systemModalBackdrop");
             if (backdrop) backdrop.classList.add("hidden");
+            if ("speechSynthesis" in window) window.speechSynthesis.cancel();
             if (modalPreviousFocus && typeof modalPreviousFocus.focus === "function") modalPreviousFocus.focus();
             modalPreviousFocus = null;
         }
