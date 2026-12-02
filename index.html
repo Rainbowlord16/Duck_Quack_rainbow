@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2525,15 +2524,25 @@ for (const packet of bossPackets) {
 
         function applyAuthoritativeProgression(game) {
             if (!game || typeof game !== "object") throw new Error("The server returned an invalid game state.");
-            const fields = ["quacks", "lifetimeQuacks", "rebirths", "skillPoints", "feathers", "voidAscensions", "shards"];
+            const requiredFields = ["quacks", "lifetimeQuacks", "rebirths"];
+            const optionalFields = ["skillPoints", "feathers", "voidAscensions", "shards"];
             const verified = {};
-            for (const field of fields) {
-                // Accept the D1 snake_case spelling during rolling Worker deployments.
-                // Keep the already-loaded value only when an older Worker omits skillPoints.
+            for (const field of [...requiredFields, ...optionalFields]) {
+                // Accept camelCase and D1 snake_case during staggered Worker deployments.
                 const snakeField = field.replace(/[A-Z]/g, letter => "_" + letter.toLowerCase());
-                const rawValue = game[field] ?? game[snakeField] ?? (field === "skillPoints" ? (state.skillPoints ?? 0) : undefined);
-                const value = Number(rawValue);
-                if (!Number.isSafeInteger(value) || value < 0) throw new Error("The server returned an invalid " + field + " value.");
+                const supplied = game[field] ?? game[snakeField];
+                const fallback = state[field] ?? 0;
+                const value = Number(supplied === undefined ? fallback : supplied);
+                // Optional fields were introduced by newer Workers. If an older or partially
+                // deployed Worker omits or misformats one, retain the last verified value.
+                // Core balances remain strict because silently retaining them could hide a real sync failure.
+                if (!Number.isSafeInteger(value) || value < 0) {
+                    if (optionalFields.includes(field)) {
+                        verified[field] = fallback;
+                        continue;
+                    }
+                    throw new Error("The server returned an invalid " + field + " value.");
+                }
                 verified[field] = value;
             }
             if (!game.upgrades || typeof game.upgrades !== "object" || Array.isArray(game.upgrades)) throw new Error("The server returned invalid upgrade data.");
