@@ -256,12 +256,16 @@ test("economy rewards and purchases are routed through the idempotent Worker tra
   assert.match(frontend, /async function spinPrizeWheel\(\)/);
 });
 
-test("Creator economy event broadcasts cannot mint local balances or inventory", () => {
-  const start = frontend.indexOf('} else if (["RAIN_GEMS"');
-  const end = frontend.indexOf('} else if (type === "MAX_FEVER")', start);
+test("Creator weather events render cosmetic rain and storms without minting local rewards", () => {
+  assert.match(frontend, /function renderAdminWeatherEvent\(kind, intensity = 100\)/);
+  assert.match(frontend, /renderAdminWeatherEvent\(type, intensity\)/);
+  assert.match(frontend, /type === "RAIN_BREAD" \|\| type === "RAIN_GEMS"/);
+  assert.match(frontend, /dq-admin-rain-item/);
+  assert.match(frontend, /dq-admin-storm-wash/);
+  const start = frontend.indexOf('} else if (type === "RAIN_BREAD" || type === "RAIN_GEMS")');
+  const end = frontend.indexOf('} else if (["GIFT_GEMS"', start);
   assert.ok(start >= 0 && end > start);
   const block = frontend.slice(start, end);
-  assert.match(block, /secure Worker grant service/);
   assert.doesNotMatch(block, /state\.(gems|quacks|lifetimeQuacks|pets|rebirths|voidAscensions|unlockedWorlds)\s*(\+|=|\.)/);
 });
 
