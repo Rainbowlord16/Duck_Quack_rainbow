@@ -698,6 +698,15 @@
         @media (prefers-reduced-motion: reduce) {
             .dq-admin-rain-item, .dq-admin-storm-wash, .dq-admin-rain-glow { animation-duration: 8s !important; }
         }
+        .skin-showcase-card{position:relative;overflow:hidden;border:1px solid rgba(148,163,184,.14);background:linear-gradient(155deg,rgba(30,41,59,.92),rgba(8,15,30,.96));transition:transform .24s cubic-bezier(.2,.8,.2,1),border-color .24s,box-shadow .24s}
+        .skin-showcase-card:hover{transform:translateY(-4px);border-color:rgba(103,232,249,.42);box-shadow:0 16px 32px -20px rgba(34,211,238,.48)}
+        .skin-showcase-card.is-equipped{border-color:rgba(251,191,36,.72);box-shadow:inset 0 0 0 1px rgba(251,191,36,.15),0 0 24px -12px rgba(251,191,36,.6)}
+        .skin-art-stage{background:radial-gradient(ellipse at 50% 75%,rgba(34,211,238,.15),transparent 68%),linear-gradient(145deg,rgba(15,23,42,.96),rgba(30,41,59,.72));border:1px solid rgba(255,255,255,.09)}
+        .skin-art-stage svg{overflow:visible;filter:drop-shadow(0 9px 8px rgba(0,0,0,.3));animation:skinDuckFloat 4s ease-in-out infinite}
+        .skin-showcase-card:nth-child(2n) .skin-art-stage svg{animation-delay:-1.2s}.skin-showcase-card:nth-child(3n) .skin-art-stage svg{animation-delay:-2.3s}
+        @keyframes skinDuckFloat{0%,100%{transform:translateY(1px) rotate(-1deg)}50%{transform:translateY(-4px) rotate(1deg)}}
+        @media(prefers-reduced-motion:reduce){.skin-art-stage svg{animation:none}.skin-showcase-card{transition:none}}
+        
 </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
@@ -2361,15 +2370,6 @@ for (const packet of bossPackets) {
             }
         });
 
-        .skin-showcase-card{position:relative;overflow:hidden;border:1px solid rgba(148,163,184,.14);background:linear-gradient(155deg,rgba(30,41,59,.92),rgba(8,15,30,.96));transition:transform .24s cubic-bezier(.2,.8,.2,1),border-color .24s,box-shadow .24s}
-        .skin-showcase-card:hover{transform:translateY(-4px);border-color:rgba(103,232,249,.42);box-shadow:0 16px 32px -20px rgba(34,211,238,.48)}
-        .skin-showcase-card.is-equipped{border-color:rgba(251,191,36,.72);box-shadow:inset 0 0 0 1px rgba(251,191,36,.15),0 0 24px -12px rgba(251,191,36,.6)}
-        .skin-art-stage{background:radial-gradient(ellipse at 50% 75%,rgba(34,211,238,.15),transparent 68%),linear-gradient(145deg,rgba(15,23,42,.96),rgba(30,41,59,.72));border:1px solid rgba(255,255,255,.09)}
-        .skin-art-stage svg{overflow:visible;filter:drop-shadow(0 9px 8px rgba(0,0,0,.3));animation:skinDuckFloat 4s ease-in-out infinite}
-        .skin-showcase-card:nth-child(2n) .skin-art-stage svg{animation-delay:-1.2s}.skin-showcase-card:nth-child(3n) .skin-art-stage svg{animation-delay:-2.3s}
-        @keyframes skinDuckFloat{0%,100%{transform:translateY(1px) rotate(-1deg)}50%{transform:translateY(-4px) rotate(1deg)}}
-        @media(prefers-reduced-motion:reduce){.skin-art-stage svg{animation:none}.skin-showcase-card{transition:none}}
-        
         /* =========================================================================
            6. DUCK SVG RENDERER & DYNAMIC LIVE FAVICON
            ========================================================================= */
