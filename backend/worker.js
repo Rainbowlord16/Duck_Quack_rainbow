@@ -47,6 +47,7 @@ const PROMO_REWARDS={
  QUACK2026:{gems:500,quacks:10000},DUCKLORD:{gems:1500,feathers:25},RAINBOW16:{gems:5000,shards:50},
  MEGABREAD:{quacks:250000,gems:800},VOIDDUCK:{shards:120,relics:15},OMNIVERSE:{gems:12000,feathers:100}
 };
+for(let i=1;i<=100;i++){const code="POND2026"+String(i).padStart(3,"0");PROMO_REWARDS[code]=i%10===0?{gems:2500,feathers:25,shards:10}:{gems:250+(i%5)*100,quacks:5000*i};}
 const SKIN_CATALOG={classic:{cost:0},cyber:{cost:500},golden:{cost:2500},void:{cost:10000},emerald:{cost:25000},rainbow_creator:{cost:0,creator:true},obsidian_creator:{cost:0,creator:true},supernova_creator:{cost:0,creator:true}};
 const HAT_CATALOG={none:{cost:0},crown:{cost:300},wizard:{cost:1200},halo:{cost:0,creator:true}};
 const VISOR_CATALOG={none:{cost:0},shades:{cost:250},cyber_visor:{cost:1500},laser_eyes:{cost:0,creator:true}};
@@ -334,39 +335,38 @@ async function adminRoutes(req,env,u){
  if(u.pathname==="/api/admin/gifts"&&req.method==="GET"){
   const a=await getAdminSession(req,env);if(!a)return reply({error:"Creator passkey authentication required."},401);
   if(!await limit(env,"creator-gift-history:"+ip(req),30,60))return reply({error:"Gift history is rate limited."},429);
-  const rows=await env.DB.prepare("SELECT g.gift_id AS giftId,g.target_player_id AS targetPlayer,p.username AS targetName,g.resource,g.amount,g.created_at AS createdAt FROM gift_transactions g JOIN players p ON p.player_id=g.target_player_id ORDER BY g.created_at DESC LIMIT 50").all();
+  const rows=await env.DB.prepare("SELECT g.gift_id AS giftId,g.target_player_id AS targetPlayer,p.username AS targetName,g.resource,g.amount,g.payload_json AS payloadJson,g.created_at AS createdAt FROM creator_gift_items g JOIN players p ON p.player_id=g.target_player_id ORDER BY g.created_at DESC LIMIT 50").all();
   return reply({gifts:rows.results||[]});
  }
  if(u.pathname==="/api/admin/gifts"&&req.method==="POST"){
   const a=await getAdminSession(req,env);if(!a)return reply({error:"Creator passkey authentication required."},401);
   if(!await limit(env,"creator-gift-send",20,60))return reply({error:"Creator gift rate limit reached."},429);
-  const b=await readJson(req,1024).catch(()=>null);
-  const targetId=typeof b?.targetPlayerId==="string"?b.targetPlayerId.trim():"";
-  const resource=typeof b?.resource==="string"?b.resource.toLowerCase():"";
-  const amount=b?.amount;
-  const requestId=typeof b?.requestId==="string"?b.requestId:"";
-  if(!/^PLY-[A-F0-9]{16}$/.test(targetId)||resource!=="quacks"||!Number.isSafeInteger(amount)||amount<1||amount>1000000000||!/^[A-Za-z0-9_-]{16,64}$/.test(requestId))
-   return reply({error:"Invalid gift. Only 1 to 1,000,000,000 Quacks can be granted per transaction."},400);
+  const b=await readJson(req,2048).catch(()=>null),targetId=typeof b?.targetPlayerId==="string"?b.targetPlayerId.trim():"";
+  const resource=typeof b?.resource==="string"?b.resource.toLowerCase():"",amount=b?.amount,requestId=typeof b?.requestId==="string"?b.requestId:"";
+  const resources=new Set(["quacks","gems","feathers","shards","relics"]);
+  const petCatalog=[{name:"Sunshine Duck",mult:1.35,color:"#fbbf24",rarity:"Rare",species:"duck"},{name:"Moonlight Cat",mult:1.8,color:"#a78bfa",rarity:"Epic",species:"cat"},{name:"Crystal Fox",mult:2.4,color:"#67e8f9",rarity:"Legendary",species:"fox"},{name:"Ember Dragon",mult:3.2,color:"#fb7185",rarity:"Mythic",species:"dragon"}];
+  const pet=resource==="pet"?petCatalog.find(x=>x.name===b?.petName):null;
+  if(!/^PLY-[A-F0-9]{16}$/.test(targetId)||(!resources.has(resource)&&!(resource==="pet"&&pet))||(resource!=="pet"&&(!Number.isSafeInteger(amount)||amount<1||amount>1000000000))||!/^[A-Za-z0-9_-]{16,64}$/.test(requestId))return reply({error:"Choose a supported resource and a valid positive amount."},400);
   const creator=await env.DB.prepare("SELECT p.player_id FROM creator_passkeys c JOIN players p ON p.player_id=c.player_id WHERE c.slot=1 AND p.banned=0 LIMIT 1").first();
   if(!creator)return reply({error:"Creator identity is not linked to an active player."},403);
   if(targetId===creator.player_id)return reply({error:"Creator gifts must target another player."},400);
   const target=await env.DB.prepare("SELECT player_id,username,banned FROM players WHERE player_id=?").bind(targetId).first();
   if(!target||target.banned)return reply({error:"Target player was not found or is unavailable."},404);
-  const now=Math.floor(Date.now()/1000);
+  const now=Math.floor(Date.now()/1000),giftAmount=resource==="pet"?1:amount,payload=pet?{...pet,id:"gift_pet_"+random(12),level:1}:null;
   await env.DB.prepare("INSERT OR IGNORE INTO player_game_state(player_id,quacks,lifetime_quacks,rebirths,upgrades_json,last_accrual,updated_at) VALUES(?,0,0,0,'{}',?,?)").bind(targetId,now,now).run();
-  try{
-   await env.DB.batch([
-    env.DB.prepare("INSERT OR IGNORE INTO gift_transactions(gift_id,actor_player_id,target_player_id,resource,amount,created_at,applied) VALUES(?,?,?,?,?,?,0)").bind(requestId,creator.player_id,targetId,resource,amount,now),
-    env.DB.prepare("UPDATE player_game_state SET quacks=MIN(quacks+?,?),updated_at=? WHERE player_id=? AND EXISTS(SELECT 1 FROM gift_transactions WHERE gift_id=? AND applied=0)").bind(amount,GAME_CAP,now,targetId,requestId),
-    env.DB.prepare("UPDATE gift_transactions SET applied=1 WHERE gift_id=? AND applied=0").bind(requestId)
-   ]);
-  }catch(e){return reply({error:"Gift transaction could not be completed."},409);}
-  const gift=await env.DB.prepare("SELECT gift_id AS giftId,actor_player_id AS actorPlayer,target_player_id AS targetPlayer,resource,amount,created_at AS createdAt,applied FROM gift_transactions WHERE gift_id=?").bind(requestId).first();
-  if(!gift||gift.actorPlayer!==creator.player_id||gift.targetPlayer!==targetId||gift.resource!==resource||Number(gift.amount)!==amount)
-   return reply({error:"Gift request ID was already used for a different transaction."},409);
+  const field=resource==="quacks"?"quacks":resource==="gems"?"gems":resource==="feathers"?"feathers":resource==="shards"?"shards":"relics";
+  const update=resource==="pet"
+   ?env.DB.prepare("UPDATE player_game_state SET pets_json=json_insert(COALESCE(pets_json,'[]'),'$[#]',json(?)),updated_at=? WHERE player_id=? AND EXISTS(SELECT 1 FROM creator_gift_items WHERE gift_id=? AND applied=0)").bind(JSON.stringify(payload),now,targetId,requestId)
+   :env.DB.prepare("UPDATE player_game_state SET "+field+"=MIN(COALESCE("+field+",0)+?,?),updated_at=? WHERE player_id=? AND EXISTS(SELECT 1 FROM creator_gift_items WHERE gift_id=? AND applied=0)").bind(giftAmount,GAME_CAP,now,targetId,requestId);
+  try{await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO creator_gift_items(gift_id,actor_player_id,target_player_id,resource,amount,payload_json,created_at,applied) VALUES(?,?,?,?,?,?,?,0)").bind(requestId,creator.player_id,targetId,resource,giftAmount,payload?JSON.stringify(payload):null,now),
+   update,
+   env.DB.prepare("UPDATE creator_gift_items SET applied=1 WHERE gift_id=? AND applied=0").bind(requestId)
+  ]);}catch(e){return reply({error:"Gift transaction failed. Confirm migration 0008 is applied."},409);}
+  const gift=await env.DB.prepare("SELECT gift_id AS giftId,actor_player_id AS actorPlayer,target_player_id AS targetPlayer,resource,amount,payload_json AS payloadJson,created_at AS createdAt,applied FROM creator_gift_items WHERE gift_id=?").bind(requestId).first();
+  if(!gift||gift.actorPlayer!==creator.player_id||gift.targetPlayer!==targetId||gift.resource!==resource||Number(gift.amount)!==giftAmount)return reply({error:"Gift request ID was already used for a different transaction."},409);
   if(!gift.applied)return reply({error:"Gift was not applied. Please retry with a new request ID."},409);
-  const balance=await env.DB.prepare("SELECT quacks FROM player_game_state WHERE player_id=?").bind(targetId).first();
-  return reply({gift:{...gift,targetName:target.username},balance:{quacks:Number(balance?.quacks)||0}},201);
+  return reply({gift:{...gift,targetName:target.username}},201);
  }
  return null;
 }
