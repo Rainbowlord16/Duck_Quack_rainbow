@@ -3,6 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#071522">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Duck Quack Simulator — Ultimate Grind</title>
     <link id="dynamicFavicon" rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -522,7 +526,85 @@
             #heroDuckBtn { will-change: auto; }
         }
 
-    </style>
+    
+        /* Liquid-surface system: optical highlights and crisp depth, not frosted glass */
+        :root {
+            --dq-liquid-edge: rgba(190, 238, 255, .28);
+            --dq-liquid-glint: rgba(255, 255, 255, .24);
+            --dq-liquid-shadow: rgba(0, 0, 0, .42);
+        }
+        .panel-card {
+            background-color: #0a192a !important;
+            background-image:
+                radial-gradient(125% 90% at 0% 0%, rgba(116, 220, 255, .14), transparent 44%),
+                radial-gradient(90% 70% at 100% 100%, rgba(55, 119, 190, .12), transparent 52%),
+                linear-gradient(145deg, rgba(18, 43, 65, .98), rgba(6, 16, 29, .99)) !important;
+            border: 1px solid var(--dq-liquid-edge) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,.22),
+                inset 1px 0 0 rgba(255,255,255,.075),
+                inset 0 -1px 0 rgba(0,0,0,.35),
+                0 22px 54px -34px var(--dq-liquid-shadow),
+                0 1px 0 rgba(255,255,255,.035) !important;
+        }
+        .panel-card::before {
+            inset: 0;
+            height: auto;
+            border-radius: inherit;
+            background:
+                radial-gradient(ellipse 72% 36% at 14% -8%, rgba(255,255,255,.22), transparent 72%),
+                linear-gradient(118deg, rgba(255,255,255,.10), transparent 23%, transparent 72%, rgba(123,220,255,.07));
+            opacity: .72;
+            mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.62) 38%, transparent 78%);
+        }
+        .panel-subcard {
+            background:
+                radial-gradient(120% 90% at 0% 0%, rgba(140,220,255,.12), transparent 46%),
+                linear-gradient(145deg, rgba(18,39,59,.96), rgba(8,19,33,.98)) !important;
+            border: 1px solid rgba(175,225,245,.20) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.13), inset 0 -1px 0 rgba(0,0,0,.28), 0 10px 28px -22px rgba(0,0,0,.8) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        header {
+            background:
+                radial-gradient(90% 160% at 8% -55%, rgba(112,216,255,.18), transparent 60%),
+                linear-gradient(105deg, #061321, #0c2034 58%, #0a1427) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border-bottom: 1px solid rgba(176,229,250,.24) !important;
+            box-shadow: 0 12px 36px -26px rgba(70,190,235,.52), 0 1px 0 rgba(255,255,255,.08);
+        }
+        .panel-card input, .panel-card select, .panel-card textarea {
+            background-color: rgba(3,13,25,.82);
+            border-color: rgba(166,220,244,.24);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(255,255,255,.025);
+        }
+        #duckArenaBox {
+            height: clamp(225px, 27vw, 315px) !important;
+            transition: height 420ms cubic-bezier(.2,.8,.2,1), border-color 240ms ease, box-shadow 240ms ease;
+            border: 1px solid rgba(135,225,255,.34) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 50px rgba(45,170,220,.12), 0 18px 38px -26px #000 !important;
+        }
+        #duckArenaBox.is-expanded {
+            height: clamp(340px, 46vw, 520px) !important;
+            border-color: rgba(156,235,255,.52) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 72px rgba(45,170,220,.17), 0 26px 54px -30px #000 !important;
+        }
+        @media (max-width: 640px) {
+            #duckArenaBox { height: 235px !important; }
+            #duckArenaBox.is-expanded { height: min(58svh, 470px) !important; min-height: 320px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #duckArenaBox { transition: none !important; }
+        }
+        @media (display-mode: standalone) {
+            html, body { min-height: 100%; overscroll-behavior: none; }
+            body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+        }
+</style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
 
@@ -3127,16 +3209,20 @@ for (const packet of bossPackets) {
         /* =========================================================================
            11. UI RENDERERS & MODAL CONTROLLER
            ========================================================================= */
-        function toggleCompactStage() {
-            state.compactStage = !state.compactStage;
+        function syncCompactStageUI() {
             const box = document.getElementById("duckArenaBox");
             const btn = document.getElementById("stageSizeToggleBtn");
-            if (box) {
-                box.className = state.compactStage
-                    ? "relative w-full h-[225px] sm:h-[250px] rounded-2xl bg-gradient-to-b from-slate-900/70 via-slate-950/85 to-indigo-950/40 border border-slate-800/80 flex items-center justify-center overflow-hidden select-none"
-                    : "relative w-full h-[340px] sm:h-[380px] rounded-2xl bg-gradient-to-b from-slate-900/70 via-slate-950/85 to-indigo-950/40 border border-slate-800/80 flex items-center justify-center overflow-hidden select-none";
+            if (box) box.classList.toggle("is-expanded", !state.compactStage);
+            if (btn) {
+                btn.textContent = state.compactStage ? "Expand Stage" : "Compact Stage";
+                btn.setAttribute("aria-expanded", String(!state.compactStage));
             }
-            if (btn) btn.textContent = state.compactStage ? "Expand Stage" : "Compact Stage";
+        }
+
+        function toggleCompactStage() {
+            state.compactStage = !state.compactStage;
+            syncCompactStageUI();
+            saveGame();
         }
 
         function toggleAutoTap() {
@@ -4080,6 +4166,7 @@ async function claimArcadeBread() {
         syncGlobalWeatherFromClock();
         document.body.classList.toggle("safe-visuals-mode", Boolean(state.safeVisualsMode));
         renderAll();
+        syncCompactStageUI();
         renderGlobalChat();
         window.addEventListener("duckquack:connected", () => {
             serverIdentityReady = true;
