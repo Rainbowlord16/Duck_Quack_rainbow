@@ -6,7 +6,9 @@ A browser-based duck-clicking and progression game with a shared world, player p
 
 ## Highlights
 
-- Tap the duck to earn Quacks, buy upgrades, hatch pets, unlock worlds, and progress through rebirths and ascensions.
+- Tap the duck to earn Quacks, buy upgrades, hatch and collect illustrated pets, unlock worlds, and progress through rebirths and ascensions.
+- Creator Gift Plaza supports server-verified Quacks, Gems, Feathers, Void Shards, Relics, and collectible pet gifts.
+- Redeem 100 additional POND2026001-POND2026100 promo codes for server-granted rewards.
 - Customize your player name and profile picture. Optimized profile pictures sync to the player account and appear in the global leaderboard.
 - View live rankings, current Quacks, lifetime totals, rebirths, and player portraits.
 - Join global chat and best-effort real-time world synchronization through MQTT and HTTP relay fallback.
@@ -34,7 +36,7 @@ npx wrangler d1 migrations apply duck-quack --remote
 npx wrangler deploy --config wrangler.toml
 ```
 
-The migration sequence is `0001` through `0007`. Migration `0007_player_avatars.sql` adds persistent player profile images. Apply it to production D1 before relying on account-synced portraits. The Worker temporarily falls back to avatar-free leaderboard queries if that column is not yet present, preserving existing rankings during rollout.
+The migration sequence is `0001` through `0008`. Migration `0007_player_avatars.sql` adds persistent player profile images. Apply it to production D1 before relying on account-synced portraits. The Worker temporarily falls back to avatar-free leaderboard queries if that column is not yet present, preserving existing rankings during rollout.
 
 See [backend/README.md](backend/README.md) for API routes and deployment notes. Never commit API tokens, enrollment secrets, passkeys, session tokens, or recovery codes.
 
