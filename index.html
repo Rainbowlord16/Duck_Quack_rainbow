@@ -1399,6 +1399,7 @@
         let modalPreviousFocus = null;
         let wheelAngle = 0;
         let isWheelSpinning = false;
+        let pendingWheelRequestId = "";
         let cloudSyncStatusText = "Connecting Global WSS...";
 
         function loadGame() {
@@ -2556,8 +2557,12 @@ for (const packet of bossPackets) {
             const spinButton = document.getElementById("spinWheelButton");
             if (spinButton) { spinButton.disabled = true; spinButton.textContent = "VERIFYING SPIN…"; }
             try {
-                const creatorFreeSpin = state.isAdminAuthenticated && await requireCreatorSession(true);
-                const result = await requireEconomyApi("spin-wheel", { creatorFreeSpin });
+                const wasCreator = state.isAdminAuthenticated;
+                const creatorFreeSpin = wasCreator ? await requireCreatorSession(true) : false;
+                if (wasCreator && !creatorFreeSpin) throw new Error("Creator session expired. Sign in again before using a showcase spin.");
+                if (!pendingWheelRequestId) pendingWheelRequestId = crypto.randomUUID();
+                const result = await requireEconomyApi("spin-wheel", { creatorFreeSpin, requestId: pendingWheelRequestId });
+                if (!creatorFreeSpin) pendingWheelRequestId = "";
                 const winIdx = Number(result.prizeIndex);
                 if (!Number.isInteger(winIdx) || winIdx < 0 || winIdx >= WHEEL_PRIZES.length) throw new Error("Invalid server wheel result.");
                 const sliceDeg = 360 / WHEEL_PRIZES.length;
