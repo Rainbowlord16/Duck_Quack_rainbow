@@ -3233,9 +3233,14 @@ for (const packet of bossPackets) {
                 </div>
                 ${entries.length ? `<div class="space-y-1.5">
                     ${entries.map((p, idx) => { const isCreator = p.isCreator || (state.isAdminAuthenticated && p.accountSlotId === state.accountSlotId); return `<div class="p-3 rounded-2xl border ${isCreator ? "rainbow-aura bg-gradient-to-r from-fuchsia-500/20 via-amber-400/10 to-cyan-400/20 border-amber-300/70 shadow-lg" : "panel-subcard"} flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="font-extrabold text-xs sm:text-sm truncate ${isCreator ? "creator-name-glow" : "text-white"}">#${idx + 1} · ${escapeHtmlText(isCreator ? CREATOR_USERNAME : p.playerName)} ${isCreator ? '<span class="ml-1 text-[9px] tracking-wider">CREATOR</span>' : ""}</div>
-                            <div class="text-[10px] text-slate-400">Player ID: ${escapeHtmlText(p.accountSlotId)} · Rebirths: ${formatNum(p.rebirths)}</div>
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="w-10 h-10 rounded-full overflow-hidden shrink-0 border border-cyan-300/30 bg-slate-900 flex items-center justify-center shadow-lg">
+                                ${safeAvatarDataUrl(p.profilePic) ? `<img src="${safeAvatarDataUrl(p.profilePic)}" alt="" loading="lazy" class="w-full h-full object-cover">` : buildMiniDuckBadgeSvg(isCreator ? "#ec4899" : "#facc15", "#38bdf8", "w-6 h-6")}
+                            </span>
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-xs sm:text-sm truncate ${isCreator ? "creator-name-glow" : "text-white"}">#${idx + 1} · ${escapeHtmlText(isCreator ? CREATOR_USERNAME : p.playerName)} ${isCreator ? '<span class="ml-1 text-[9px] tracking-wider">CREATOR</span>' : ""}</div>
+                                <div class="text-[10px] text-slate-400 truncate">Player ID: ${escapeHtmlText(p.accountSlotId)} · Rebirths: ${formatNum(p.rebirths)}</div>
+                            </div>
                         </div>
                         <div class="text-right shrink-0">
                             <div class="font-display font-extrabold text-sm text-amber-300">${formatNum(p.quacks)}</div>
@@ -3252,7 +3257,7 @@ for (const packet of bossPackets) {
             const mini = document.getElementById("miniLeaderboardList");
             if (mini) {
                 mini.innerHTML = entries.length ? entries.slice(0, 5).map((p, idx) => {
-                    const isCreator = state.isAdminAuthenticated && p.accountSlotId === state.accountSlotId;
+                    const isCreator = p.isCreator || (state.isAdminAuthenticated && p.accountSlotId === state.accountSlotId);
                     return `<div class="px-2.5 py-1.5 rounded-xl border ${isCreator ? "rainbow-aura bg-gradient-to-r from-fuchsia-500/20 via-amber-400/10 to-cyan-400/20 border-amber-300/70 shadow-lg" : "panel-subcard"} flex items-center justify-between gap-2 text-xs">
                         <div class="flex items-center gap-2 min-w-0">
                             <span class="font-display font-extrabold text-[11px] ${idx === 0 ? "text-amber-300" : "text-slate-400"}">#${idx + 1}</span>
