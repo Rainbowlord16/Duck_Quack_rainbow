@@ -353,6 +353,13 @@
             background-size: 34px 34px;
             mask-image: linear-gradient(to bottom, rgba(0,0,0,.45), transparent 85%);
         }
+        #worldBackdropLayer svg { width: 100%; height: 100%; display: block; }
+        #worldBackdropLayer { opacity: .92; transition: opacity .35s ease; }
+        #duckArenaBox::after {
+            content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+            background: linear-gradient(180deg, rgba(3,7,18,.08), rgba(3,7,18,.48));
+        }
+        #worldLivePlayersLayer, #fallingOrbsLayer, #floatingTextLayer, #orbitingPetsLayer, #heroDuckBtn { position: relative; }
         #heroDuckBtn {
             filter: drop-shadow(0 15px 22px rgba(0,0,0,.42)) drop-shadow(0 0 24px rgba(251,191,36,.18));
             transition: transform .22s var(--dq-ease), filter .22s var(--dq-ease);
@@ -607,6 +614,7 @@
 
                 <!-- Compact Centered Duck Arena -->
                 <div id="duckArenaBox" class="relative w-full h-[225px] sm:h-[250px] rounded-2xl bg-gradient-to-b from-slate-900/70 via-slate-950/85 to-indigo-950/40 border border-slate-800/80 flex items-center justify-center overflow-hidden select-none">
+                    <div id="worldBackdropLayer" class="absolute inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true"></div>
                     <!-- Decorative Pond Ripples -->
                     <div class="absolute w-44 h-44 rounded-full border border-cyan-400/10 pointer-events-none"></div>
                     <div class="absolute w-64 h-64 rounded-full border border-indigo-400/10 pointer-events-none"></div>
@@ -977,6 +985,14 @@
             "VOIDDUCK": { shards: 120, relics: 15, label: "+120 Shards & +15 Relics" },
             "OMNIVERSE": { gems: 12000, feathers: 100, label: "+12,000 Gems & +100 Feathers" }
         };
+        for (let i = 1; i <= 100; i++) {
+            const code = "POND2026" + String(i).padStart(3, "0");
+            const reward = i % 10 === 0
+                ? { gems: 2500, feathers: 25, shards: 10 }
+                : { gems: 250 + (i % 5) * 100, quacks: 5000 * i };
+            const label = Object.entries(reward).map(([key, value]) => "+" + formatNum(value) + " " + (key === "shards" ? "Void Shards" : key[0].toUpperCase() + key.slice(1))).join(" & ");
+            PROMO_CODES[code] = { ...reward, label };
+        }
 
         const WEATHERS = [
             { id: "clear", name: "Clear Pond Skies", mult: 1.0 },
@@ -2094,10 +2110,16 @@ for (const packet of bossPackets) {
         }
 
         function buildMiniDuckBadgeSvg(bodyColor = "#facc15", beakColor = "#f97316", sizeClass = "w-4 h-4") {
-            return `<svg viewBox="0 0 36 36" class="${sizeClass} shrink-0">
-                <circle cx="17" cy="20" r="11" fill="${bodyColor}" stroke="#0f172a" stroke-width="2"/>
-                <circle cx="21" cy="14" r="2.2" fill="#0f172a"/>
-                <path d="M26 17 L34 19.5 L26 22 Z" fill="${beakColor}" stroke="#0f172a" stroke-width="1.5"/>
+            return `<svg viewBox="0 0 48 48" class="${sizeClass} shrink-0" role="img" aria-label="Duck avatar" xmlns="http://www.w3.org/2000/svg">
+                <defs><linearGradient id="duckBadgeBg" x2="0" y2="1"><stop stop-color="#1e293b"/><stop offset="1" stop-color="#0f172a"/></linearGradient><linearGradient id="duckBadgeBody" x2=".2" y2="1"><stop stop-color="#fff7ae"/><stop offset=".55" stop-color="${bodyColor}"/><stop offset="1" stop-color="#b7791f"/></linearGradient></defs>
+                <circle cx="24" cy="24" r="23" fill="url(#duckBadgeBg)" stroke="#67e8f9" stroke-opacity=".45"/>
+                <ellipse cx="24" cy="29" rx="16" ry="14" fill="url(#duckBadgeBody)" stroke="#713f12" stroke-width="1.7"/>
+                <path d="M11 21Q8 9 20 8Q29 6 35 16Q28 12 22 15Z" fill="${bodyColor}" stroke="#713f12" stroke-width="1.4"/>
+                <ellipse cx="19" cy="24" rx="2.1" ry="3" fill="#172033"/><ellipse cx="30" cy="24" rx="2.1" ry="3" fill="#172033"/>
+                <circle cx="18.4" cy="22.8" r=".8" fill="#fff"/><circle cx="29.4" cy="22.8" r=".8" fill="#fff"/>
+                <path d="M20 33Q24 36 28 33" fill="none" stroke="#7c2d12" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M19 29Q24 26 30 29L24 35Z" fill="${beakColor}" stroke="#9a3412" stroke-width="1.2" stroke-linejoin="round"/>
+                <path d="M10 34Q5 30 9 25M38 34Q43 30 39 25" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2"/>
             </svg>`;
         }
 
@@ -2372,6 +2394,28 @@ for (const packet of bossPackets) {
             if (!raw) return;
             const parts = raw.split(/\s+/);
             triggerAdminCommand(parts[0].toLowerCase(), parts.slice(1).join(" "));
+        }
+
+        const processedGiftIds = new Set();
+        let giftPollInFlight = false;
+        async function refreshCreatorGiftNotifications() {
+            if (giftPollInFlight || !navigator.onLine || !serverIdentityReady || !window.DuckQuackApi?.myGifts) return;
+            giftPollInFlight = true;
+            try {
+                const result = await window.DuckQuackApi.myGifts();
+                for (const gift of (result.gifts || []).slice().reverse()) {
+                    const id = String(gift.giftId || "");
+                    if (!id || processedGiftIds.has(id)) continue;
+                    rememberBoundedId(processedGiftIds, id);
+                    if (Number(gift.createdAt) * 1000 < Date.now() - 600000) continue;
+                    let petName = "";
+                    try { petName = gift.payloadJson ? JSON.parse(gift.payloadJson)?.name || "" : ""; } catch {}
+                    const labels = { quacks: "Quacks", gems: "Gems", feathers: "Feathers", shards: "Void Shards", relics: "Relics", pet: petName || "a special pet" };
+                    const amount = gift.resource === "pet" ? "" : formatNum(Number(gift.amount) || 0) + " ";
+                    showToast("🎁 CREATOR GIFT: Admin sent you " + amount + (labels[gift.resource] || "a gift") + "!", "success");
+                }
+            } catch (error) {}
+            finally { giftPollInFlight = false; }
         }
 
         const processedAdminEventIds = new Set();
@@ -3063,6 +3107,49 @@ for (const packet of bossPackets) {
             if (feverSt) feverSt.classList.toggle("hidden", !feverActive);
         }
 
+        const WORLD_SCENES = [
+            ["#7dd3fc","#38bdf8","#0e7490","#bae6fd"],["#fde68a","#f59e0b","#4d7c0f","#fef3c7"],
+            ["#a5f3fc","#0891b2","#164e63","#67e8f9"],["#fdba74","#ea580c","#7f1d1d","#fca5a5"],
+            ["#c4b5fd","#7c3aed","#1e1b4b","#22d3ee"],["#e0f2fe","#93c5fd","#64748b","#ffffff"],
+            ["#1e3a8a","#1d4ed8","#082f49","#67e8f9"],["#86efac","#16a34a","#14532d","#bef264"],
+            ["#e0f2fe","#7dd3fc","#334155","#ffffff"],["#fde68a","#f59e0b","#9a3412","#fff7ed"],
+            ["#fbcfe8","#db2777","#312e81","#67e8f9"],["#c7d2fe","#6366f1","#312e81","#f5d0fe"],
+            ["#6d28d9","#312e81","#09090b","#c4b5fd"],["#99f6e4","#0f766e","#134e4a","#ccfbf1"],
+            ["#fecaca","#dc2626","#450a0a","#fef2f2"],["#a5f3fc","#0891b2","#164e63","#67e8f9"],
+            ["#fef08a","#eab308","#713f12","#fff7ed"],["#f0abfc","#a21caf","#3b0764","#f5d0fe"],
+            ["#a7f3d0","#059669","#064e3b","#d1fae5"],["#fda4af","#e11d48","#4c0519","#fef3c7"],
+            ["#fbcfe8","#a855f7","#312e81","#67e8f9"]
+        ];
+        function buildWorldSceneSvg(worldId, compact = false) {
+            const id = Math.max(1, Math.min(21, Number(worldId) || 1));
+            const [sky, horizon, ground, glow] = WORLD_SCENES[id - 1];
+            const stars = Array.from({ length: 22 }, (_, i) => {
+                const x = (i * 137 + id * 31) % 880 + 10, y = (i * 47 + id * 19) % 145 + 8;
+                return '<circle cx="' + x + '" cy="' + y + '" r="' + (i % 4 === 0 ? 2.2 : 1.1) + '" fill="#fff" opacity="' + (0.25 + (i % 5) * 0.12) + '"/>';
+            }).join("");
+            const landmark = id === 5 || id === 11 || id === 16
+                ? '<g fill="' + ground + '" opacity=".92"><path d="M80 245V155h70v90m18 0V105h84v140m18 0V175h65v70m390 0V145h72v100m18 0V90h90v155"/><path d="M95 170h12v14H95m24 0h12v14h-12m75-55h14v14h-14m28 22h14v14h-14m450-18h14v14h-14m28 30h14v14h-14" fill="' + glow + '"/></g>'
+                : id === 4 || id === 15
+                ? '<path d="M0 260 180 105l95 120 145-190 150 205 130-130 200 150v100H0Z" fill="' + ground + '"/><path d="m375 100 45-65 43 72-25-15-18 22-17-21Z" fill="' + glow + '"/>'
+                : id === 6 || id === 17
+                ? '<g fill="#fff" opacity=".72"><ellipse cx="160" cy="180" rx="105" ry="30"/><ellipse cx="205" cy="160" rx="70" ry="42"/><ellipse cx="670" cy="180" rx="130" ry="34"/><ellipse cx="710" cy="155" rx="70" ry="42"/></g>'
+                : id === 12 || id === 14
+                ? '<g fill="none" stroke="' + glow + '" stroke-width="7" opacity=".8"><circle cx="450" cy="150" r="72"/><circle cx="450" cy="150" r="94" stroke-dasharray="12 12"/><path d="M450 38V262M338 150H562"/></g>'
+                : id === 13 || id === 18 || id === 19
+                ? '<g fill="none" stroke="' + glow + '" opacity=".8"><circle cx="450" cy="160" r="82" stroke-width="18"/><circle cx="450" cy="160" r="116" stroke-width="3" stroke-dasharray="10 12"/><path d="M280 160Q450 -20 620 160T280 160" stroke-width="8"/></g>'
+                : '<g fill="' + ground + '" opacity=".85"><path d="M0 235Q120 180 230 220T470 205T700 215T900 190V360H0Z"/><path d="M0 270Q150 230 300 270T600 255T900 265V360H0Z" fill="' + horizon + '"/></g>';
+            return '<svg viewBox="0 0 900 360" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + escapeHtmlText(WORLDS[id - 1].name) + ' scenery"><defs><linearGradient id="ws' + id + '" x2="0" y2="1"><stop stop-color="' + sky + '"/><stop offset="1" stop-color="' + horizon + '"/></linearGradient><radialGradient id="wg' + id + '"><stop stop-color="' + glow + '" stop-opacity=".72"/><stop offset="1" stop-color="' + glow + '" stop-opacity="0"/></radialGradient></defs><rect width="900" height="360" fill="url(#ws' + id + ')"/><circle cx="700" cy="76" r="110" fill="url(#wg' + id + ')"/>' + stars + landmark + '<path d="M0 278Q170 236 330 280T650 270T900 255V360H0Z" fill="' + ground + '" opacity=".96"/><path d="M0 305Q170 278 330 312T650 300T900 290V360H0Z" fill="' + horizon + '" opacity=".9"/><path d="M0 328Q190 306 380 332T720 325T900 316" fill="none" stroke="' + glow + '" stroke-width="5" opacity=".7"/></svg>';
+        }
+        function renderWorldBackdrop() {
+            const layer = document.getElementById("worldBackdropLayer");
+            if (!layer) return;
+            const world = WORLDS.find(item => item.id === state.currentWorld) || WORLDS[0];
+            layer.innerHTML = buildWorldSceneSvg(world.id);
+            layer.dataset.worldId = String(world.id);
+            const arena = document.getElementById("duckArenaBox");
+            if (arena) arena.style.borderColor = world.color + "99";
+        }
+
         function renderWorldsList() {
             const container = document.getElementById("worldsList");
             if (!container) return;
@@ -3070,9 +3157,10 @@ for (const packet of bossPackets) {
                 const unlocked = state.unlockedWorlds.includes(w.id);
                 const active = state.currentWorld === w.id;
                 return `<div class="p-2 rounded-xl border ${active ? "bg-cyan-500/15 border-cyan-400/50" : "panel-subcard"} flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <div class="text-xs font-extrabold text-white truncate">W${w.id}. ${w.name}</div>
-                        <div class="text-[10px] font-bold text-cyan-300">${formatNum(w.mult)}x Quacks</div>
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-12 h-9 rounded-lg overflow-hidden border border-white/10 shrink-0">${buildWorldSceneSvg(w.id, true)}</div>
+                        <div class="min-w-0"><div class="text-xs font-extrabold text-white truncate">W${w.id}. ${w.name}</div>
+                        <div class="text-[10px] font-bold text-cyan-300">${formatNum(w.mult)}x Quacks</div></div>
                     </div>
                     <button onclick="selectOrUnlockWorld(${w.id})" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
                         active ? "bg-cyan-400 text-slate-950" : unlocked ? "bg-slate-800 hover:bg-slate-700 text-white" : "bg-amber-400 hover:bg-amber-300 text-slate-950"
@@ -3287,6 +3375,7 @@ for (const packet of bossPackets) {
         function renderAll() {
             const duckVis = document.getElementById("duckVisualContainer");
             if (duckVis) duckVis.innerHTML = buildDuckSvgMarkup();
+            renderWorldBackdrop();
             renderHud();
             renderWorldsList();
             renderUpgradesList();
@@ -3552,7 +3641,10 @@ for (const packet of bossPackets) {
                         <input id="promoCodeInput" type="text" placeholder="Enter code (e.g. QUACK2026)" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white uppercase">
                         <button onclick="redeemPromoCode()" class="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-extrabold text-xs">Redeem</button>
                     </div>
-                    <div class="text-xs text-slate-400">Active Codes: <span class="text-purple-300 font-bold">${Object.keys(PROMO_CODES).join(", ")}</span></div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-400"><span>106 verified codes available</span><span class="text-purple-300 font-bold">One redemption per player</span></div>
+                    <div class="max-h-44 overflow-y-auto custom-scroll grid grid-cols-1 sm:grid-cols-2 gap-1.5 pr-1">
+                        ${Object.entries(PROMO_CODES).map(([code, reward]) => `<button type="button" onclick="document.getElementById('promoCodeInput').value='${code}'" class="flex items-center justify-between gap-2 rounded-lg border border-slate-700/70 bg-slate-900/70 px-2.5 py-2 text-left hover:border-purple-400/60"><span class="font-mono text-[10px] font-bold text-purple-200">${code}</span><span class="text-[9px] text-slate-400 text-right">${escapeHtmlText(reward.label)}</span></button>`).join("")}
+                    </div>
                 </div>`;
             } else if (id === "trade") {
                 title.textContent = "👑 Creator Gift Plaza";
@@ -3897,6 +3989,7 @@ async function claimArcadeBread() {
             refreshServerChat();
             refreshServerLeaderboard();
             refreshVerifiedAdminEvents();
+            refreshCreatorGiftNotifications();
         }, 4000);
     </script>
     <script type="module" src="./backend/recovery-bridge.js"></script>
