@@ -1631,33 +1631,37 @@ for (const packet of bossPackets) {
                         <select id="creatorGiftTarget" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm text-white">
                             ${players.map(p => `<option value="${escapeHtmlText(p.playerId)}">${escapeHtmlText(p.username)} · ${escapeHtmlText(p.playerId)}</option>`).join("")}
                         </select>
-                        <label class="block text-[10px] font-bold uppercase text-slate-400">Quacks to grant</label>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400">Gift type</label>
+                        <select id="creatorGiftResource" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm text-white"><option value="quacks">🦆 Quacks</option><option value="gems">💎 Gems</option><option value="feathers">🪶 Feathers</option><option value="shards">🌌 Void Shards</option><option value="relics">🏺 Relics</option><option value="pet">🐉 Pet</option></select>
+                        <select id="creatorGiftPet" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm text-white"><option>Sunshine Duck</option><option>Moonlight Cat</option><option>Crystal Fox</option><option>Ember Dragon</option></select>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400">Amount (not used for pet gifts)</label>
                         <input id="creatorGiftAmount" type="number" min="1" max="1000000000" step="1" value="1000" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm text-white">
-                        <button onclick="sendPlayerGift(document.getElementById('creatorGiftTarget')?.value,'','quacks',document.getElementById('creatorGiftAmount')?.value)" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-black text-xs">Grant Quacks</button>` : `<div class="rounded-xl bg-slate-950/60 p-3 text-xs text-slate-400">No eligible players matched. Try a different username or Player ID.</div>`}
+                        <button onclick="sendPlayerGift(document.getElementById('creatorGiftTarget')?.value,'',document.getElementById('creatorGiftResource')?.value,document.getElementById('creatorGiftAmount')?.value,document.getElementById('creatorGiftPet')?.value)" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-black text-xs">Send Gift</button>` : `<div class="rounded-xl bg-slate-950/60 p-3 text-xs text-slate-400">No eligible players matched. Try a different username or Player ID.</div>`}
                     </div>
                     <div class="space-y-2">
                         <div class="font-display font-extrabold text-white text-sm">Recent Gift Ledger</div>
-                        ${history.length ? history.map(g => `<div class="panel-subcard rounded-xl p-3 flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-bold text-xs text-white truncate">${escapeHtmlText(g.targetName)} <span class="text-slate-500">(${escapeHtmlText(g.targetPlayer)})</span></div><div class="text-[10px] text-slate-500">${new Date(Number(g.createdAt) * 1000).toLocaleString()}</div></div><div class="text-xs font-black text-amber-300 whitespace-nowrap">+${formatNum(g.amount)} Quacks</div></div>`).join("") : `<div class="panel-subcard rounded-xl p-4 text-xs text-slate-400 text-center">No gifts have been recorded yet.</div>`}
+                        ${history.length ? history.map(g => `<div class="panel-subcard rounded-xl p-3 flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-bold text-xs text-white truncate">${escapeHtmlText(g.targetName)} <span class="text-slate-500">(${escapeHtmlText(g.targetPlayer)})</span></div><div class="text-[10px] text-slate-500">${new Date(Number(g.createdAt) * 1000).toLocaleString()}</div></div><div class="text-xs font-black text-amber-300 whitespace-nowrap">+${formatNum(g.amount)} ${escapeHtmlText(g.resource)}${g.resource === "pet" ? " · " + escapeHtmlText(JSON.parse(g.payloadJson || "{}").name || "Pet") : ""}</div></div>`).join("") : `<div class="panel-subcard rounded-xl p-4 text-xs text-slate-400 text-center">No gifts have been recorded yet.</div>`}
                     </div>
-                    <p class="text-[10px] text-slate-500">Gems, Eggs, and other items stay unavailable until their balances are migrated to trusted server storage.</p>
+                    <p class="text-[10px] text-slate-500">Gifts are verified by the Creator passkey and recorded in the server gift ledger. Supported: Quacks, Gems, Feathers, Void Shards, Relics and four collectible pets.</p>
                 </div>`;
             } catch (error) {
                 body.innerHTML = `<div class="panel-subcard rounded-xl p-4 text-sm text-rose-300">${escapeHtmlText(error?.message || "Could not load the Creator Gift Plaza.")}</div><button onclick="renderCreatorGiftConsole()" class="px-3 py-2 rounded-xl bg-slate-700 text-white text-xs font-bold">Retry</button>`;
             }
         }
 
-        async function sendPlayerGift(targetSlotId, targetName, giftType, rawAmount) {
+        async function sendPlayerGift(targetSlotId, targetName, giftType, rawAmount, petName = "") {
             if (!state.isAdminAuthenticated || !await requireCreatorSession()) return;
-            if (!targetSlotId || giftType !== "quacks" || !window.DuckQuackApi) return;
-            const amount = Number(rawAmount);
+            if (!targetSlotId || !["quacks","gems","feathers","shards","relics","pet"].includes(giftType) || !window.DuckQuackApi) return;
+            const amount = giftType === "pet" ? 1 : Number(rawAmount);
             if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000) {
                 showToast("Enter a whole number from 1 to 1,000,000,000.", "error");
                 return;
             }
-            if (!await showConfirmDialog(`Grant ${formatNum(amount)} Quacks to this player? This is recorded and cannot be reversed automatically.`, { title: "Confirm Quack grant", confirmLabel: "Grant Quacks", danger: true })) return;
+            const giftLabel = giftType === "pet" ? petName : `${formatNum(amount)} ${giftType}`;
+            if (!await showConfirmDialog(`Grant ${giftLabel} to this player? This is recorded and cannot be reversed automatically.`, { title: "Confirm gift", confirmLabel: "Send gift", danger: true })) return;
             try {
-                const result = await window.DuckQuackApi.creatorGift({ targetPlayerId: targetSlotId, amount, resource: "quacks" });
-                showToast(`Gift delivered to ${result.gift.targetName}: +${formatNum(amount)} Quacks.`, "success");
+                const result = await window.DuckQuackApi.creatorGift({ targetPlayerId: targetSlotId, amount, resource: giftType, petName });
+                showToast(`Gift delivered to ${result.gift.targetName}: ${giftLabel}.`, "success");
                 await renderCreatorGiftConsole();
             } catch (error) {
                 showToast(error?.message || "Gift could not be completed.", "error");
@@ -3100,6 +3104,14 @@ for (const packet of bossPackets) {
             }).join("");
         }
 
+        function renderPetPortrait(pet, size = 48) {
+            const color = /^#[0-9a-f]{6}$/i.test(pet?.color || "") ? pet.color : "#fbbf24";
+            const species = String(pet?.species || pet?.name || "").toLowerCase();
+            const ears = species.includes("cat") || species.includes("fox") || species.includes("dragon");
+            const wing = species.includes("dragon") ? '<path d="M22 42 5 31l5 20 14 2M74 42l17-11-5 20-14 2" fill="#8b5cf6" stroke="#312e81" stroke-width="3" stroke-linejoin="round"/>' : '<path d="M24 48Q8 39 17 59Q27 67 34 55M72 48Q88 39 79 59Q69 67 62 55" fill="#fff" opacity=".7" stroke="#9a6700" stroke-width="2"/>';
+            return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 96 96" role="img" aria-label="'+escapeHtmlText(pet?.name || "Pet")+'" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="petg'+String(pet?.id||"x").replace(/[^a-z0-9]/gi,"")+'" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="'+color+'"/></linearGradient><filter id="pets'+String(pet?.id||"x").replace(/[^a-z0-9]/gi,"")+'"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".35"/></filter></defs><ellipse cx="48" cy="83" rx="27" ry="6" fill="#020617" opacity=".25"/><g filter="url(#pets'+String(pet?.id||"x").replace(/[^a-z0-9]/gi,"")+')">'+(ears?'<path d="M28 34 24 12 43 27 54 27 73 12 68 36" fill="'+color+'" stroke="#854d0e" stroke-width="3" stroke-linejoin="round"/>':"")+wing+'<ellipse cx="48" cy="52" rx="31" ry="29" fill="url(#petg'+String(pet?.id||"x").replace(/[^a-z0-9]/gi,"")+')" stroke="#854d0e" stroke-width="3"/><ellipse cx="38" cy="48" rx="4" ry="6" fill="#172033"/><ellipse cx="59" cy="48" rx="4" ry="6" fill="#172033"/><circle cx="39" cy="46" r="1.5" fill="white"/><circle cx="60" cy="46" r="1.5" fill="white"/><path d="M39 60Q48 68 58 60" fill="none" stroke="#7c2d12" stroke-width="3" stroke-linecap="round"/><path d="M36 56 47 60 60 55 49 68Z" fill="#fb923c" stroke="#c2410c" stroke-width="2" stroke-linejoin="round"/><path d="M36 78 33 85M60 78 63 85" stroke="#f97316" stroke-width="4" stroke-linecap="round"/></g></svg>';
+        }
+
         function renderEquippedPets() {
             const grid = document.getElementById("equippedPetsGrid");
             const badge = document.getElementById("equippedCountBadge");
@@ -3112,7 +3124,7 @@ for (const packet of bossPackets) {
                 const pet = state.pets.find(p => p.id === pid);
                 if (pet) {
                     slotsHtml += `<button onclick="openModal('pets')" class="p-2 rounded-xl panel-subcard hover:border-pink-400/50 text-center transition">
-                        <div class="w-6 h-6 rounded-full mx-auto mb-1" style="background:${pet.color};"></div>
+                        <div class="w-10 h-10 mx-auto mb-1 flex items-center justify-center">${renderPetPortrait(pet,40)}</div>
                         <div class="text-[10px] font-extrabold text-white truncate">${escapeHtmlText(pet.name)}</div>
                         <div class="text-[10px] font-bold text-emerald-300">${formatNum(pet.mult)}x</div>
                     </button>`;
@@ -3131,7 +3143,7 @@ for (const packet of bossPackets) {
                     if (!pet) return "";
                     const angle = idx * 120;
                     return `<div style="position:absolute;left:50%;top:50%;transform:rotate(${angle}deg) translate(76px) rotate(-${angle}deg);" class="w-5 h-5 rounded-full border border-white/60 shadow-lg flex items-center justify-center text-[10px]" title="${escapeHtmlText(pet.name)}">
-                        <span class="w-full h-full rounded-full block" style="background:${pet.color};"></span>
+                        ${renderPetPortrait(pet,28)}
                     </div>`;
                 }).join("");
             }
