@@ -251,6 +251,17 @@
             button:not(:disabled):active, [role="button"]:not([aria-disabled="true"]):active { transform: none; }
         }
     
+
+        .dq-confirm-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:1rem;background:rgba(2,8,20,.78);backdrop-filter:blur(12px);animation:dqConfirmFade .16s ease-out}
+        .dq-confirm-card{width:min(100%,28rem);padding:1.4rem;border-radius:1.35rem;border:1px solid rgba(103,232,249,.28);background:linear-gradient(145deg,rgba(15,35,55,.98),rgba(7,17,32,.99));box-shadow:0 30px 100px -35px #000,0 0 50px -30px rgba(34,211,238,.55);animation:dqConfirmRise .2s cubic-bezier(.2,.75,.25,1)}
+        .dq-confirm-mark{width:2.5rem;height:2.5rem;display:grid;place-items:center;margin-bottom:1rem;border-radius:.9rem;color:#67e8f9;font-weight:900;font-size:1.15rem;background:rgba(34,211,238,.1);border:1px solid rgba(103,232,249,.2)}
+        .dq-confirm-cancel,.dq-confirm-accept{min-height:2.65rem;padding:.65rem 1rem;border-radius:.8rem;font-size:.78rem;font-weight:800;transition:transform .16s ease,filter .16s ease}
+        .dq-confirm-cancel{color:#cbd5e1;background:rgba(51,65,85,.72);border:1px solid rgba(148,163,184,.18)}
+        .dq-confirm-accept{color:#082f35;background:linear-gradient(135deg,#67e8f9,#34d399)}
+        .dq-confirm-accept.is-danger{color:white;background:linear-gradient(135deg,#f97316,#e11d48)}
+        .dq-confirm-cancel:hover,.dq-confirm-accept:hover{filter:brightness(1.1);transform:translateY(-1px)}
+        @keyframes dqConfirmFade{from{opacity:0}to{opacity:1}} @keyframes dqConfirmRise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+        @media(prefers-reduced-motion:reduce){.dq-confirm-overlay,.dq-confirm-card{animation:none}}
         /* Duck Quack visual refresh: premium midnight pond */
         :root {
             --dq-accent: #fbbf24;
@@ -1643,7 +1654,7 @@ for (const packet of bossPackets) {
                 showToast("Enter a whole number from 1 to 1,000,000,000.", "error");
                 return;
             }
-            if (!confirm(`Grant ${formatNum(amount)} Quacks to this player? This is recorded and cannot be reversed automatically.`)) return;
+            if (!await showConfirmDialog(`Grant ${formatNum(amount)} Quacks to this player? This is recorded and cannot be reversed automatically.`, { title: "Confirm Quack grant", confirmLabel: "Grant Quacks", danger: true })) return;
             try {
                 const result = await window.DuckQuackApi.creatorGift({ targetPlayerId: targetSlotId, amount, resource: "quacks" });
                 showToast(`Gift delivered to ${result.gift.targetName}: +${formatNum(amount)} Quacks.`, "success");
@@ -1698,6 +1709,7 @@ for (const packet of bossPackets) {
                 updatedAt: Date.now()
             };
             saveGame();
+            syncPlayerAvatarToServer();
 
             if (forceImmediate || !window.__lastHttpRosterPush || Date.now() - window.__lastHttpRosterPush > 3500) {
                 window.__lastHttpRosterPush = Date.now();
@@ -2817,7 +2829,10 @@ for (const packet of bossPackets) {
         function handleAvatarFileUpload(input) {
             const file = input.files && input.files[0];
             if (!file) return;
-            compressAvatarDataUrl(file, (dataUrl) => {
+            compressAvatarDataUrl(file, async (dataUrl) => {
+                try { if (window.DuckQuackApi?.setAvatar) await window.DuckQuackApi.setAvatar(dataUrl); }
+                catch (error) { showToast(error?.message || "Profile image could not be synced to your account.", "error"); return; }
+                lastServerAvatarSync = dataUrl;
                 state.profilePic = dataUrl;
                 compressTinyAvatarForMqtt(dataUrl, (tinyUrl) => {
                     state.tinyAvatar = safeAvatarDataUrl(tinyUrl);
@@ -2896,7 +2911,7 @@ for (const packet of bossPackets) {
             const warning = code
                 ? "Log out of this player on this device and switch to a new player? Make sure you have copied your recovery code first. This device's saved recovery code will be cleared."
                 : "Log out and switch to a new player? You do not currently have a saved recovery code for this player.";
-            if (!window.confirm(warning)) return;
+            if (!await showConfirmDialog(warning, { title: "Log out of this player?", confirmLabel: "Log out", danger: true })) return;
             try {
                 window.DuckQuackApi?.clearSession?.();
                 localStorage.removeItem("dq_recovery_code_v1");
@@ -3143,6 +3158,16 @@ for (const packet of bossPackets) {
             }).join("");
         }
 
+
+        let lastServerAvatarSync = "";
+        async function syncPlayerAvatarToServer() {
+            const avatar = safeAvatarDataUrl(state.profilePic || state.tinyAvatar || "");
+            if (!avatar || avatar === lastServerAvatarSync || !window.DuckQuackApi?.setAvatar) return;
+            lastServerAvatarSync = avatar;
+            try { await window.DuckQuackApi.setAvatar(avatar); refreshServerLeaderboard(true); }
+            catch (error) { lastServerAvatarSync = ""; console.warn("Player avatar sync will retry later:", error); }
+        }
+
         async function refreshServerLeaderboard(force = false) {
             // The public leaderboard must not depend on the player's private game session.
             if (!window.DuckQuackApi || serverLeaderboardPollInFlight || !navigator.onLine) return;
@@ -3159,7 +3184,7 @@ for (const packet of bossPackets) {
                     rebirths: Math.max(0, Number(entry.rebirths) || 0),
                     currentWorld: 1,
                     bossKills: 0,
-                    profilePic: "",
+                    profilePic: safeAvatarDataUrl(entry.profile_pic || liveHttpEntries[String(entry.player_id || "")]?.profilePic || ""),
                     isCreator: entry.creator === 1 || entry.creator === true
                 })).filter(entry => entry.accountSlotId);
                 serverLeaderboardStatus = "VERIFIED SERVER RANKINGS";
@@ -3762,6 +3787,28 @@ async function claimArcadeBread() {
         }
 
         let toastTimer = null;
+
+        let activeConfirmDialogCleanup = null;
+        function showConfirmDialog(message, options = {}) {
+            if (activeConfirmDialogCleanup) activeConfirmDialogCleanup(false);
+            return new Promise(resolve => {
+                const overlay = document.createElement("div");
+                overlay.className = "dq-confirm-overlay";
+                overlay.innerHTML = '<section class="dq-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="dqConfirmTitle" aria-describedby="dqConfirmMessage"><div class="dq-confirm-mark" aria-hidden="true">?</div><h2 id="dqConfirmTitle" class="font-display text-lg font-extrabold text-white"></h2><p id="dqConfirmMessage" class="mt-2 text-sm leading-relaxed text-slate-300"></p><div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2"><button type="button" data-dq-cancel class="dq-confirm-cancel">Cancel</button><button type="button" data-dq-accept class="dq-confirm-accept"></button></div></section>';
+                const title=overlay.querySelector("#dqConfirmTitle"), messageNode=overlay.querySelector("#dqConfirmMessage");
+                const cancel=overlay.querySelector("[data-dq-cancel]"), accept=overlay.querySelector("[data-dq-accept]");
+                title.textContent=options.title||"Are you sure?"; messageNode.textContent=String(message||"");
+                accept.textContent=options.confirmLabel||"Continue"; if(options.danger)accept.classList.add("is-danger");
+                document.body.appendChild(overlay);
+                let settled=false;
+                const finish=value=>{if(settled)return;settled=true;document.removeEventListener("keydown",onKeyDown,true);overlay.remove();if(activeConfirmDialogCleanup===finish)activeConfirmDialogCleanup=null;resolve(value);};
+                const onKeyDown=event=>{if(event.key==="Escape"){event.preventDefault();finish(false);}if(event.key==="Enter"&&document.activeElement===accept){event.preventDefault();finish(true);}if(event.key==="Tab"){if(event.shiftKey&&document.activeElement===cancel){event.preventDefault();accept.focus();}else if(!event.shiftKey&&document.activeElement===accept){event.preventDefault();cancel.focus();}}};
+                cancel.addEventListener("click",()=>finish(false)); accept.addEventListener("click",()=>finish(true));
+                overlay.addEventListener("click",event=>{if(event.target===overlay)finish(false);});
+                document.addEventListener("keydown",onKeyDown,true); activeConfirmDialogCleanup=finish; accept.focus();
+            });
+        }
+
         function showToast(msg, tone = "info") {
             const el = document.getElementById("toastNotification");
             if (!el) return;
