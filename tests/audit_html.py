@@ -119,6 +119,11 @@ assert "incomingUpdatedAt > Date.now() + 10000" in SOURCE
 assert "Creator Quack Grant" in SOURCE
 assert "safeAvatarDataUrl" in SOURCE
 assert "showConfirmDialog" in SOURCE
+assert "function syncCompactStageUI()" in SOURCE
+assert 'box.classList.toggle("is-expanded", !state.compactStage)' in SOURCE
+assert "saveGame();" in SOURCE[SOURCE.index("function toggleCompactStage()"):SOURCE.index("function toggleAutoTap()")]
+assert "#duckArenaBox.is-expanded" in SOURCE
+assert "Liquid-surface system" in SOURCE
 assert not re.search(r"\b(?:window\.)?(?:alert|confirm|prompt)\s*\(", SOURCE), "Native browser dialogs must not be used"
 assert "profile_pic" in SOURCE and "syncPlayerAvatarToServer" in SOURCE
 assert "setAvatar(avatarDataUrl)" in (ROOT / "backend/client.js").read_text(encoding="utf-8")
