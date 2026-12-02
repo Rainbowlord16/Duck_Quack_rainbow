@@ -18,6 +18,7 @@ Cloudflare Worker + D1 + Durable Objects. The backend provides anonymous player 
 - GET /api/me with bearer session
 - POST /api/me with { "username": "..." } and bearer session
 - POST /api/me/avatar with an optimized JPEG, PNG, or WebP data URL (authenticated, maximum 64 KB, rate-limited)
+- GET /api/me/gifts (authenticated inbox of server-applied Creator gifts)
 - GET/POST /api/chat with bearer session
 - GET /api/leaderboard (public top 100; includes each player's stored profile image as `profile_pic`)
 - GET /api/game/state (authenticated; accrues at most 30 seconds of server-timed idle income)
@@ -42,13 +43,13 @@ No secret or account-specific ID is committed. The public MQTT/ntfy relays remai
 D1 now owns Quacks, Gems, Feathers, Void Shards, Relics, Skill Points, Rebirths, Void Ascensions, upgrades, skills, potion timers, pets, equipped pets, unlocked worlds and cosmetics, promo redemption history, and arcade cooldowns. The browser only displays the latest Worker response.
 
 - All economy actions require an authenticated player session.
-- Reward rolls and promo-code checks happen in the Worker.
+- Reward rolls and promo-code checks happen in the Worker. The 100 POND2026 codes have explicit reward definitions and only valid, unused codes can redeem; Creator accounts are told when their capped inventory makes codes inapplicable.
 - Economy writes use a version-checked D1 transaction and a unique request ID in `game_transactions`. A retry with the same request ID cannot grant twice.
 - Purchases validate server-owned balances, fixed catalogues, and owned inventory.
 - Clicks and passive income are calculated from server-owned upgrades, world, pets, skills, rebirths, ascensions, weather, and potion state. Gem drops are server-rolled.
 - Rebirth awards Skill Points and Feathers on the server. Void Ascension requires 10 verified Rebirths and awards Shards and Skill Points.
 - Arcade bread claims are server-rate-limited. They do not trust a client-supplied reward amount.
-- Creator balances and inventory are supplied by the passkey-bound Worker identity, never by browser flags.
+- Creator balances and inventory are supplied by the passkey-bound Worker identity, never by browser flags. Creator gifts are ledgered server-side, applied once per unique gift ID, and surfaced to recipients through their authenticated gift inbox.
 
 Existing local-only economy values are not imported into D1 because they cannot be verified. Existing players receive the migration defaults (including 50 Gems); the Worker becomes the source of truth after migration and deployment. Local save files and public MQTT/ntfy packets are not accepted as balance or inventory writes.
 
