@@ -205,6 +205,12 @@ assert "Creator accounts already have maximum resources" in (ROOT / "backend/wor
 assert "8000000000000000" in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
 assert "4.8e15" in SOURCE and "8.0e15" in SOURCE
 assert "buildMiniDuckBadgeSvg" in SOURCE
+assert "let duckSvgRenderSequence = 0" in SOURCE
+assert "linearGradient id=" in SOURCE
+assert "skin-showcase-card" in SOURCE
+assert "skin-art-stage" in SOURCE
+assert "rainbow_creator" in SOURCE and "obsidian_creator" in SOURCE and "supernova_creator" in SOURCE
+assert 'buildDuckSvgMarkup(s.id, "none", "none")' in SOURCE
 assert "const QUACK_STYLES" in SOURCE
 assert "function buildAudioStudioMarkup()" in SOURCE
 assert "function speakDuckVoice(message,duckIndex=0)" in SOURCE
