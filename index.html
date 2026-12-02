@@ -426,6 +426,102 @@
             .panel-card:hover, .panel-card button:not(#heroDuckBtn):hover { transform: none !important; }
         }
 
+
+        /* macOS-inspired motion pass: quiet depth, crisp feedback, GPU-friendly movement */
+        :root {
+            --dq-motion-fast: 150ms;
+            --dq-motion-base: 240ms;
+            --dq-motion-slow: 420ms;
+            --dq-spring: cubic-bezier(.2,.8,.2,1);
+            --dq-spring-out: cubic-bezier(.16,1,.3,1);
+        }
+        html { scroll-padding-top: 5rem; }
+        body { overscroll-behavior-y: contain; }
+        header {
+            transition: background-color var(--dq-motion-base) var(--dq-spring),
+                        box-shadow var(--dq-motion-base) var(--dq-spring);
+        }
+        .panel-card {
+            transform: translateZ(0);
+            transition:
+                transform var(--dq-motion-base) var(--dq-spring),
+                border-color var(--dq-motion-base) var(--dq-spring),
+                box-shadow var(--dq-motion-base) var(--dq-spring),
+                background-color var(--dq-motion-base) var(--dq-spring);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .panel-card:hover { transform: translate3d(0,-2px,0); }
+            .panel-card:active { transform: translate3d(0,0,0) scale(.997); }
+        }
+        button, [role="button"], a {
+            -webkit-tap-highlight-color: transparent;
+        }
+        button:not(:disabled), [role="button"]:not([aria-disabled="true"]) {
+            transition:
+                transform var(--dq-motion-fast) var(--dq-spring-out),
+                filter var(--dq-motion-fast) ease,
+                box-shadow var(--dq-motion-base) var(--dq-spring),
+                border-color var(--dq-motion-base) var(--dq-spring),
+                background-color var(--dq-motion-base) var(--dq-spring);
+        }
+        button:not(:disabled):active,
+        [role="button"]:not([aria-disabled="true"]):active {
+            transform: scale(.975);
+        }
+        button:disabled { cursor: not-allowed; }
+        input, select, textarea {
+            transition:
+                border-color var(--dq-motion-base) var(--dq-spring),
+                box-shadow var(--dq-motion-base) var(--dq-spring),
+                background-color var(--dq-motion-base) var(--dq-spring);
+        }
+        #heroDuckBtn {
+            will-change: transform;
+            transform-origin: 50% 68%;
+        }
+        #heroDuckBtn:active { transform: translateY(1px) scale(.94); }
+        #duckArenaBox {
+            isolation: isolate;
+            contain: layout paint;
+        }
+        #worldBackdropLayer {
+            transform: translateZ(0);
+            will-change: opacity;
+        }
+        #worldBackdropLayer svg {
+            overflow: visible;
+            filter: saturate(1.06);
+        }
+        .floating-gain { will-change: transform, opacity; }
+        .pet-orbit-ring { transform-origin: center; }
+        [role="dialog"], .dq-confirm-card {
+            transform-origin: 50% 35%;
+            animation: dqWindowIn var(--dq-motion-slow) var(--dq-spring-out) both;
+        }
+        @keyframes dqWindowIn {
+            from { opacity: 0; transform: translate3d(0,12px,0) scale(.975); }
+            to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+        }
+        @keyframes dqSoftShimmer {
+            0%, 100% { opacity: .38; }
+            50% { opacity: .72; }
+        }
+        .panel-card::before { animation: dqSoftShimmer 7s ease-in-out infinite; }
+        .custom-scroll { scrollbar-gutter: stable; }
+        :focus-visible { scroll-margin-block: 6rem; }
+        @media (prefers-reduced-motion: reduce) {
+            .panel-card, button, [role="button"], input, select, textarea,
+            header, #worldBackdropLayer, .panel-card::before {
+                transition: none !important;
+                animation: none !important;
+                scroll-behavior: auto !important;
+            }
+            .panel-card:hover, button:active, [role="button"]:active {
+                transform: none !important;
+            }
+            #heroDuckBtn { will-change: auto; }
+        }
+
     </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
