@@ -205,4 +205,15 @@ assert "Creator accounts already have maximum resources" in (ROOT / "backend/wor
 assert "8000000000000000" in (ROOT / "backend/worker.js").read_text(encoding="utf-8")
 assert "4.8e15" in SOURCE and "8.0e15" in SOURCE
 assert "buildMiniDuckBadgeSvg" in SOURCE
+assert "const QUACK_STYLES" in SOURCE
+assert "function buildAudioStudioMarkup()" in SOURCE
+assert "function speakDuckVoice(message,duckIndex=0)" in SOURCE
+assert "window.speechSynthesis.speak(u)" in SOURCE
+assert "setDuckAudioPref" in SOURCE
+assert "function testDuckVoice()" in SOURCE
+assert "function testDuckQuack()" in SOURCE
+assert "id=\"duckAudioStudio\"" in SOURCE
+assert "spinWheelButton" in SOURCE
+assert "VERIFYING SPIN…" in SOURCE
+assert "Creator showcase spin · no economy changes" in SOURCE
 print("PASS: unique IDs, JavaScript syntax, SVG worlds and portraits, promo validation, gift inbox, and reachable world costs.")
