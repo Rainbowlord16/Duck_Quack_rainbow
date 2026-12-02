@@ -2399,6 +2399,10 @@ for (const packet of bossPackets) {
         }
 
         const processedGiftIds = new Set();
+        try {
+            const savedGiftIds = JSON.parse(localStorage.getItem("dq_seen_creator_gifts_v1") || "[]");
+            if (Array.isArray(savedGiftIds)) savedGiftIds.slice(-100).forEach(id => processedGiftIds.add(String(id)));
+        } catch {}
         let giftPollInFlight = false;
         async function refreshCreatorGiftNotifications() {
             if (giftPollInFlight || !navigator.onLine || !serverIdentityReady || !window.DuckQuackApi?.myGifts) return;
@@ -2410,13 +2414,14 @@ for (const packet of bossPackets) {
                     const id = String(gift.giftId || "");
                     if (!id || processedGiftIds.has(id)) continue;
                     rememberBoundedId(processedGiftIds, id);
-                    if (Number(gift.createdAt) * 1000 < Date.now() - 600000) continue;
+                    if (Number(gift.createdAt) * 1000 < Date.now() - 604800000) continue;
                     let petName = "";
                     try { petName = gift.payloadJson ? JSON.parse(gift.payloadJson)?.name || "" : ""; } catch {}
                     const labels = { quacks: "Quacks", gems: "Gems", feathers: "Feathers", shards: "Void Shards", relics: "Relics", pet: petName || "a special pet" };
                     const amount = gift.resource === "pet" ? "" : formatNum(Number(gift.amount) || 0) + " ";
                     received.push(amount + (labels[gift.resource] || "a gift"));
                 }
+                try { localStorage.setItem("dq_seen_creator_gifts_v1", JSON.stringify(Array.from(processedGiftIds).slice(-100))); } catch {}
                 if (received.length) showToast("🎁 CREATOR GIFT: Admin sent you " + received.join(" • ") + "!", "success");
             } catch (error) {}
             finally { giftPollInFlight = false; }
