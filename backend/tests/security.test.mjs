@@ -256,6 +256,23 @@ test("economy rewards and purchases are routed through the idempotent Worker tra
   assert.match(frontend, /async function spinPrizeWheel\(\)/);
 });
 
+test("prize wheel rewards are server-authoritative, idempotent, and Creator showcase spins cannot mint balances", () => {
+  const spinStart = worker.indexOf('}else if(action==="spin-wheel"){');
+  const spinEnd = worker.indexOf('}else if(action==="select-world"){', spinStart);
+  assert.ok(spinStart >= 0 && spinEnd > spinStart);
+  const spin = worker.slice(spinStart, spinEnd);
+  assert.match(spin, /const isCreatorFree=Boolean\(body\.creatorFreeSpin\)&&creator/);
+  assert.match(spin, /if\(!isCreatorFree\)requireFunds\("gems",100,"Gems"\)/);
+  assert.match(spin, /const prizeIndex=randomInt\(6\)/);
+  assert.match(worker, /if\(action==="spin-wheel"\)outcome\.prizeIndex=randomInt\(6\)/);
+  assert.match(worker, /INSERT INTO game_transactions\(request_id,player_id,action,outcome_json,created_at,applied\)/);
+  assert.match(client, /requestId:crypto\.randomUUID\(\)/);
+  assert.match(frontend, /async function spinPrizeWheel\(\)/);
+  assert.match(frontend, /spinWheelButton/);
+  assert.match(frontend, /applyAuthoritativeEconomy\(result\)/);
+  assert.doesNotMatch(frontend, /Math\.random\(\)[\s\S]{0,180}prizeIndex/);
+});
+
 test("Creator weather events render cosmetic rain and storms without minting local rewards", () => {
   assert.match(frontend, /function renderAdminWeatherEvent\(kind, intensity = 100\)/);
   assert.match(frontend, /renderAdminWeatherEvent\(type, intensity\)/);
