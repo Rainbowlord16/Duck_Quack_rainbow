@@ -209,6 +209,7 @@ assert "let duckSvgRenderSequence = 0" in SOURCE
 assert "linearGradient id=" in SOURCE
 assert "skin-showcase-card" in SOURCE
 assert "skin-art-stage" in SOURCE
+assert "duckSvgRenderSequence" in SOURCE and "duckart" in SOURCE
 assert "rainbow_creator" in SOURCE and "obsidian_creator" in SOURCE and "supernova_creator" in SOURCE
 assert 'buildDuckSvgMarkup(s.id, "none", "none")' in SOURCE
 assert "const QUACK_STYLES" in SOURCE
