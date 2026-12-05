@@ -1966,7 +1966,7 @@ for (const packet of bossPackets) {
                             ${players.map(p => `<option value="${escapeHtmlText(p.playerId)}">${escapeHtmlText(p.username)} · ${escapeHtmlText(p.playerId)}</option>`).join("")}
                         </select>
                         <label class="block text-[10px] font-bold uppercase text-slate-400">Gift type</label>
-                        <select id="creatorGiftResource" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm text-white"><option value="quacks">🦆 Quacks</option><option value="gems">💎 Gems</option><option value="feathers">🪶 Feathers</option><option value="shards">🌌 Void Shards</option><option value="relics">🏺 Relics</option><option value="pet">🐉 Pet</option></select>
+                        <select id="creatorGiftResource" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm text-white"><option value="quacks">Quacks</option><option value="gems">Gems</option><option value="feathers">Feathers</option><option value="shards">Void Shards</option><option value="relics">Relics</option><option value="pet">Collectible Pet</option></select>
                         <select id="creatorGiftPet" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm text-white"><option>Sunshine Duck</option><option>Moonlight Cat</option><option>Crystal Fox</option><option>Ember Dragon</option></select>
                         <label class="block text-[10px] font-bold uppercase text-slate-400">Amount (not used for pet gifts)</label>
                         <input id="creatorGiftAmount" type="number" min="1" max="1000000000" step="1" value="1000" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm text-white">
