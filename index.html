@@ -2404,10 +2404,10 @@ for (const packet of bossPackets) {
             else if(hatId==="wizard")hat='<path d="M39 35Q51 19 60 4q6 18 29 31z" fill="#4338ca" stroke="#c4b5fd" stroke-width="2.5"/><path d="M60 17l3-6 3 6 6 2-6 2-3 6-3-6-6-2z" fill="#fde68a"/><ellipse cx="63" cy="35" rx="29" ry="5" fill="#6366f1"/>';
             else if(hatId==="halo")hat='<ellipse cx="65" cy="15" rx="23" ry="7" fill="none" stroke="#f9a8d4" stroke-width="4" filter="url(#'+uid+'blur)"/>';
             let visor="";
-            if(visorId==="shades")visor='<path d="M57 46q9-6 17 0l-2 9q-8 5-14-1zM74 46q8-5 15 1l-3 8q-8 4-12-1z" fill="#111827" stroke="#7dd3fc" stroke-width="2"/>';
-            else if(visorId==="cyber_visor")visor='<path d="M54 44q18-8 38 1l-4 13q-18 7-31-1z" fill="#22d3ee" fill-opacity=".72" stroke="#ecfeff" stroke-width="2"/>';
-            else if(visorId==="laser_eyes")visor='<path d="M54 47q17-8 38 0" fill="none" stroke="#fb7185" stroke-width="5" filter="url(#'+uid+'blur)"/>';
-            const eye=visorId==="none"?'<ellipse cx="75" cy="47" rx="5.8" ry="7.3" fill="#172033"/><ellipse cx="76.5" cy="44.5" rx="2.1" ry="2.6" fill="#fff"/>':"";
+            if(visorId==="shades")visor='<path d="M42 43q11-6 21 0l-2 12q-10 5-18-1zM67 43q11-6 21 0l-2 12q-10 5-18-1z" fill="#111827" stroke="#7dd3fc" stroke-width="2"/><path d="M61 45h7" stroke="#7dd3fc" stroke-width="2"/>';
+            else if(visorId==="cyber_visor")visor='<path d="M40 43q24-10 48 0l-4 15q-20 8-40 0z" fill="#22d3ee" fill-opacity=".72" stroke="#ecfeff" stroke-width="2"/><path d="M45 48h36" stroke="#fff" stroke-opacity=".8" stroke-width="2"/>';
+            else if(visorId==="laser_eyes")visor='<path d="M43 49h17m10 0h17" fill="none" stroke="#fb7185" stroke-width="5" stroke-linecap="round" filter="url(#'+uid+'blur)"/><path d="M44 49h15m12 0h15" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>';
+            const eye=visorId==="none"?'<g><ellipse cx="52" cy="49" rx="6.2" ry="8" fill="#172033"/><ellipse cx="76" cy="49" rx="6.2" ry="8" fill="#172033"/><ellipse cx="54" cy="46" rx="2.4" ry="3" fill="#fff"/><ellipse cx="78" cy="46" rx="2.4" ry="3" fill="#fff"/><path d="M44 39q7-5 14-1m11 0q7-4 14 1" fill="none" stroke="'+p[2]+'" stroke-width="2.2" stroke-linecap="round"/></g>':"";
             return '<svg viewBox="0 0 128 128" class="w-full h-full drop-shadow-2xl '+(skin.id==="rainbow_creator"?"rainbow-aura":"")+'" role="img" aria-label="'+escapeHtmlText(skin.name)+' duck skin" xmlns="http://www.w3.org/2000/svg"><defs>'+
                 '<linearGradient id="'+body+'" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="'+p[0]+'"/><stop offset=".48" stop-color="'+skin.body+'"/><stop offset="1" stop-color="'+p[2]+'"/></linearGradient>'+
                 '<linearGradient id="'+wing+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="'+skin.wing+'"/></linearGradient>'+
@@ -2416,9 +2416,9 @@ for (const packet of bossPackets) {
                 '<ellipse cx="64" cy="111" rx="43" ry="8" fill="#020617" opacity=".28"/><circle cx="64" cy="63" r="59" fill="url(#'+glow+')"/>'+
                 (skin.id==="rainbow_creator"?'<path d="M18 74Q31 5 83 13Q120 20 112 73" fill="none" stroke="#fb7185" stroke-width="5"/><path d="M22 80Q37 13 87 21Q113 27 106 77" fill="none" stroke="#38bdf8" stroke-width="4"/>':"")+
                 '<ellipse cx="63" cy="84" rx="39" ry="27" fill="url(#'+body+')" stroke="'+p[2]+'" stroke-width="2.8"/><path d="M37 85Q46 65 70 73Q86 79 91 94Q70 108 47 99Z" fill="url(#'+wing+')" stroke="'+p[2]+'" stroke-width="2"/><path d="M43 86q15-11 31-3M46 92q13-8 25-3" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.3"/>'+
-                '<ellipse cx="64" cy="48" rx="27" ry="29" fill="url(#'+body+')" stroke="'+p[2]+'" stroke-width="2.8"/><path d="M43 38Q46 17 66 18Q82 19 89 37Q76 28 62 31Q52 32 43 38Z" fill="#fff" opacity=".28"/>'+detail+
-                '<ellipse cx="61" cy="57" rx="8" ry="4.5" fill="#fb7185" opacity=".3"/>'+eye+
-                '<path d="M84 51Q94 46 109 54Q96 65 84 59Z" fill="'+skin.beak+'" stroke="#9a3412" stroke-width="2"/><path d="M91 54q8-2 13 0" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.5"/>'+
+                '<ellipse cx="64" cy="48" rx="29" ry="30" fill="url(#'+body+')" stroke="'+p[2]+'" stroke-width="2.8"/><path d="M43 38Q46 17 66 18Q82 19 89 37Q76 28 62 31Q52 32 43 38Z" fill="#fff" opacity=".28"/><path d="M56 20q-8-13 1-15 5 7 7 12 5-14 13-11 2 8-7 16" fill="url(#'+body+')" stroke="'+p[2]+'" stroke-width="2" stroke-linejoin="round"/>'+detail+
+                '<ellipse cx="43" cy="60" rx="7" ry="4" fill="#fb7185" opacity=".34"/><ellipse cx="85" cy="60" rx="7" ry="4" fill="#fb7185" opacity=".34"/>'+eye+
+                '<path d="M51 62Q64 54 77 62Q76 73 64 75Q52 73 51 62Z" fill="'+skin.beak+'" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/><path d="M55 63q9-4 18 0" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="2" stroke-linecap="round"/>'+
                 '<path d="M51 108q-4 6-10 6M72 108q4 6 10 6" fill="none" stroke="'+skin.beak+'" stroke-width="4" stroke-linecap="round"/><path d="M44 113h-8m8 0 4 2m26-2h8m-8 0-4 2" fill="none" stroke="'+skin.beak+'" stroke-width="2.2"/>'+hat+visor+
                 '<path d="M34 48q-7 2-8 9m72 17q7 1 9 7" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/><circle cx="31" cy="57" r="2" fill="#fff"/><circle cx="99" cy="32" r="2" fill="#fff"/></svg>';
         }
