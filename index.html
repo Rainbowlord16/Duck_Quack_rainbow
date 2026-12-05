@@ -4363,20 +4363,22 @@ for (const packet of bossPackets) {
                 const digs = digExpeditionCount();
                 const storyDone = chapterIndex >= DIG_EXPEDITION.length;
                 body.innerHTML = '<div class="space-y-4">' +
-                    '<section class="rounded-2xl p-4 text-left" style="background:linear-gradient(145deg,#082f49,#155e75 55%,#0e7490);border:1px solid #38bdf8;color:#e0f2fe">' +
-                        '<div class="flex items-center justify-between gap-2"><span class="text-[10px] font-black uppercase tracking-[.18em] text-cyan-200">' + (storyDone?"EXPEDITION COMPLETE":"FIELD JOURNAL · CHAPTER "+(chapterIndex+1)) + '</span><span class="rounded-full px-2 py-1 text-[9px] font-black bg-cyan-950/60 text-cyan-100">' + digs + ' excavations</span></div>' +
+                    '<section class="relative overflow-hidden rounded-2xl p-4 text-left" style="background:radial-gradient(ellipse at 80% 0%,rgba(34,211,238,.25),transparent 45%),linear-gradient(145deg,#082f49,#155e75 55%,#0e7490);border:1px solid #38bdf8;color:#e0f2fe">' +
+                        '<div class="flex items-center justify-between gap-2"><span class="text-[10px] font-black uppercase tracking-[.18em] text-cyan-200">' + (storyDone?"EXPEDITION COMPLETE":"FIELD JOURNAL · CHAPTER "+(chapterIndex+1)) + '</span><span class="rounded-full px-2 py-1 text-[9px] font-black bg-cyan-950/60 text-cyan-100">' + digs + ' verified finds</span></div>' +
                         '<h3 class="mt-2 text-xl font-black">' + (storyDone?"Keeper of the Sunken Archive":chapter.title) + '</h3>' +
                         '<p class="mt-1 text-xs leading-relaxed text-cyan-100/90">' + (storyDone?"The Archive secrets have surfaced. Keep exploring its chambers and uncover more treasure from the pond forgotten past.":chapter.story) + '</p>' +
                         '<div class="mt-3 rounded-xl border border-cyan-200/20 bg-slate-950/20 p-3"><div class="text-[9px] font-black uppercase tracking-wider text-cyan-200">Expedition objective</div><div class="mt-1 text-xs font-bold">' + (storyDone?"Continue the archaeological survey":chapter.goal) + '</div></div>' +
                         '<div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-950/40"><div class="h-full rounded-full bg-cyan-300 transition-all" style="width:' + Math.min(100,(digs%3)/3*100) + '%"></div></div>' +
                         '<div class="mt-1 flex justify-between text-[9px] font-bold text-cyan-100/75"><span>Chamber survey</span><span>' + (digs%3) + '/3 finds logged</span></div>' +
                     '</section>' +
-                    '<section class="panel-subcard rounded-2xl p-4 space-y-3"><div class="flex items-center gap-3">' +
-                        '<svg viewBox="0 0 72 72" class="w-14 h-14 shrink-0" aria-hidden="true"><defs><linearGradient id="digRelicGem" x1="8" y1="4" x2="62" y2="68"><stop stop-color="#cffafe"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#164e63"/></linearGradient></defs><path d="m36 5 25 17-8 34-17 11-17-11-8-34z" fill="url(#digRelicGem)" stroke="#a5f3fc" stroke-width="2"/><path d="m11 22 25 11 25-11M36 33v34M19 56l17-23 17 23" fill="none" stroke="#ecfeff" stroke-opacity=".7" stroke-width="1.5"/><circle cx="36" cy="30" r="4" fill="#fff" opacity=".8"/></svg>' +
-                        '<div class="min-w-0"><div class="font-extrabold text-sm">The Relic Mound</div><p class="text-xs text-slate-400">A sealed chamber lies beneath the pond floor. Each excavation helps map the lost archive.</p></div></div>' +
-                        '<button onclick="excavateDigSite()" class="w-full px-6 py-3 rounded-xl bg-orange-400 hover:bg-orange-300 text-slate-950 font-extrabold text-xs">Begin excavation · 150 Gems</button>' +
-                        '<p class="text-[10px] text-center text-slate-500">Rewards are verified by the game server. Your expedition journal is saved on this device.</p></section>' +
-                    '<section class="grid grid-cols-3 gap-2 text-center"><div class="panel-subcard rounded-xl p-2"><div class="text-[9px] text-slate-400">Survey</div><div class="text-xs font-black text-cyan-300">3 finds</div></div><div class="panel-subcard rounded-xl p-2"><div class="text-[9px] text-slate-400">Mystery</div><div class="text-xs font-black text-violet-300">Ancient</div></div><div class="panel-subcard rounded-xl p-2"><div class="text-[9px] text-slate-400">Expedition</div><div class="text-xs font-black text-amber-300">' + Math.min(chapterIndex+1,DIG_EXPEDITION.length) + '/' + DIG_EXPEDITION.length + '</div></div></section></div>';
+                    '<section class="rounded-2xl p-3 sm:p-4" style="background:linear-gradient(180deg,#263b4b,#172b39 42%,#101d29);border:1px solid #496778;box-shadow:inset 0 1px rgba(255,255,255,.08),0 14px 30px rgba(0,0,0,.2)">' +
+                        '<div class="flex items-center justify-between gap-2 mb-3"><div><div class="text-[10px] font-black tracking-[.18em] text-cyan-200">FIELD OPERATION 01</div><div class="text-lg font-black text-white">Relic excavation</div></div><div class="text-right"><div class="text-[9px] font-bold text-slate-300">TOOLS LEFT</div><div id="digMoves" class="text-2xl font-black text-amber-300">' + (digRun?digRun.moves:12) + '</div></div></div>' +
+                        '<div class="grid grid-cols-5 gap-1.5 sm:gap-2 p-2 rounded-xl" style="background:linear-gradient(145deg,#0c1b27,#172c3a);border:1px solid rgba(148,163,184,.2)" id="digBoard">' + (digRun?Array.from({length:25},(_,i)=>{const opened=digRun.revealed.has(i),kind=digRun.relics.has(i)?"relic":"empty";return '<button type="button" '+(opened?'disabled':'onclick="revealDigTile('+i+')"')+' class="aspect-square rounded-xl border-2 flex items-center justify-center '+(opened?(kind==="relic"?"border-cyan-200 bg-cyan-500/25":"border-stone-500/60 bg-stone-800/80"):"border-amber-950/70 bg-gradient-to-br from-amber-700 via-amber-800 to-stone-900")+'">'+(opened?digTileArt(kind):digTileArt("soil"))+'</button>';}).join(""):'<div class="col-span-5 py-8 text-center text-xs font-bold text-slate-300">The excavation grid is waiting for your crew.</div>') + '</div>' +
+                        '<div class="mt-3 flex items-center justify-between gap-2 text-xs"><span id="digRunStatus" class="font-bold text-cyan-100">' + (digRun?(digRun.finished?(digRun.found>=3?"Relics recovered!":"The dig site shifted. Try again."):"Tap soil tiles to excavate. Find 3 relics!"):"Find 3 relics in 12 strikes. Each tile hides a discovery or solid stone.") + '</span><span class="shrink-0 rounded-full px-2 py-1 font-black text-cyan-100" style="background:#164e63">RELICS <b id="digFound">' + (digRun?digRun.found:0) + '/3</b></span></div>' +
+                        '<button id="digStartButton" onclick="startDigRun()" '+(digRun&&!digRun.finished?'disabled':'')+' class="mt-3 w-full rounded-xl px-4 py-3 text-xs font-black tracking-wide text-slate-950 disabled:opacity-60" style="background:linear-gradient(90deg,#fbbf24,#fb923c);box-shadow:0 5px 0 #92400e,0 10px 24px rgba(251,146,60,.18)">'+(digRun?(digRun.finished?"START NEW EXCAVATION":"EXCAVATION IN PROGRESS"):"START EXCAVATION")+'</button>' +
+                        '<div class="mt-2 text-center text-[9px] font-semibold text-slate-300">Successful runs cost 150 Gems and are verified by the game server. A failed survey costs nothing.</div>' +
+                    '</section>' +
+                    '<section class="grid grid-cols-3 gap-2 text-center"><div class="panel-subcard rounded-xl p-2"><div class="text-[9px] text-slate-400">Survey</div><div class="text-xs font-black text-cyan-300">3 relics</div></div><div class="panel-subcard rounded-xl p-2"><div class="text-[9px] text-slate-400">Mystery</div><div class="text-xs font-black text-violet-300">Ancient</div></div><div class="panel-subcard rounded-xl p-2"><div class="text-[9px] text-slate-400">Expedition</div><div class="text-xs font-black text-amber-300">' + Math.min(chapterIndex+1,DIG_EXPEDITION.length) + '/' + DIG_EXPEDITION.length + '</div></div></section></div>';
             } else if (id === "boss") {
                 const pct = Math.max(0, Math.min(100, (coopBossState.hp / coopBossState.maxHp) * 100));
                 title.textContent = `Co-Op World Boss Raid (Stage ${coopBossState.stage + 1})`;
@@ -4729,15 +4731,68 @@ for (const packet of bossPackets) {
             try { const n=Number(localStorage.getItem(DIG_EXPEDITION_KEY)||0); return Number.isSafeInteger(n)&&n>0?n:0; } catch { return 0; }
         }
         function digExpeditionChapter() { return Math.min(DIG_EXPEDITION.length,Math.floor(digExpeditionCount()/3)); }
-        async function excavateDigSite() {
-            try {
-                const result = await requireEconomyApi("excavate", {});
-                applyAuthoritativeEconomy(result);
-                try { localStorage.setItem(DIG_EXPEDITION_KEY,String(digExpeditionCount()+1)); } catch {}
-                saveGame(); renderAll();
-                showToast(result.message || "Expedition find recovered!", "success");
-                openModal("dig");
-            } catch (error) { showToast(error.message || "Excavation could not be verified.", "error"); }
+        let digRun = null;
+        function startDigRun() {
+            const relics = new Set();
+            while (relics.size < 4) relics.add(Math.floor(Math.random() * 25));
+            digRun = { relics, revealed:new Set(), found:0, moves:12, busy:false, finished:false };
+            renderDigBoard();
+            showToast("Survey started. Find 3 relics before your 12 tool strikes run out!", "info");
+        }
+        function digTileArt(kind) {
+            if (kind === "relic") return '<svg viewBox="0 0 48 48" class="w-9 h-9 drop-shadow-[0_4px_8px_rgba(34,211,238,.5)]" aria-hidden="true"><path d="m24 3 16 12-5 23-11 7L13 38 8 15z" fill="#22d3ee" stroke="#cffafe" stroke-width="2"/><path d="m8 15 16 8 16-8M24 23v22M13 38l11-15 11 15" fill="none" stroke="#ecfeff" stroke-width="1.5"/><path d="m18 12 6-6 6 6-6 5z" fill="#fff" opacity=".65"/></svg>';
+            if (kind === "empty") return '<svg viewBox="0 0 48 48" class="w-8 h-8" aria-hidden="true"><path d="m8 30 7-15 10-5 13 9-3 17-14 4z" fill="#64748b" stroke="#cbd5e1" stroke-width="2"/><path d="m15 15 7 10 10-6M22 25l-1 15" fill="none" stroke="#334155" stroke-width="2"/></svg>';
+            return '<svg viewBox="0 0 48 48" class="w-8 h-8" aria-hidden="true"><path d="M5 20Q8 7 24 7t19 13v19H5z" fill="#9a633b" stroke="#e6b77d" stroke-width="2"/><path d="M8 25q8-5 16 0t16 0M13 33q6-4 12 0t11 0" fill="none" stroke="#6b4228" stroke-width="2" stroke-linecap="round"/><path d="m18 13 3 3m9-4 2 3" stroke="#f6d5a8" stroke-width="2" stroke-linecap="round"/></svg>';
+        }
+        function renderDigBoard() {
+            const board = document.getElementById("digBoard");
+            const status = document.getElementById("digRunStatus");
+            const moves = document.getElementById("digMoves");
+            const found = document.getElementById("digFound");
+            const start = document.getElementById("digStartButton");
+            if (!board || !digRun) return;
+            board.innerHTML = Array.from({length:25},(_,i) => {
+                const opened = digRun.revealed.has(i);
+                const kind = digRun.relics.has(i) ? "relic" : "empty";
+                return '<button type="button" aria-label="Excavation tile '+(i+1)+(opened?', revealed':'')+'" '+(opened||digRun.busy||digRun.finished?'disabled':'')+' onclick="revealDigTile('+i+')" class="aspect-square min-w-0 rounded-xl border-2 flex items-center justify-center transition-all duration-200 '+(opened?(kind==="relic"?"border-cyan-200 bg-cyan-500/25 shadow-[inset_0_0_18px_rgba(34,211,238,.22)]":"border-stone-500/60 bg-stone-800/80"):"border-amber-950/70 bg-gradient-to-br from-amber-700 via-amber-800 to-stone-900 shadow-[inset_0_-5px_0_rgba(0,0,0,.2),0_4px_0_rgba(68,36,17,.65)] hover:-translate-y-0.5 hover:brightness-125 active:translate-y-0")+'">'+(opened?digTileArt(kind):digTileArt("soil"))+'</button>';
+            }).join("");
+            if (moves) moves.textContent = String(digRun.moves);
+            if (found) found.textContent = digRun.found+"/3";
+            if (status) status.textContent = digRun.finished ? (digRun.found>=3?"RELIC SET COMPLETE":"THE DIG SITE SHIFTED. TRY AGAIN.") : "Tap soil tiles to excavate. Find 3 relics!";
+            if (start) { start.textContent = digRun.finished ? "START NEW EXCAVATION" : "EXCAVATION IN PROGRESS"; start.disabled = !digRun.finished; }
+        }
+        async function revealDigTile(index) {
+            if (!digRun || digRun.busy || digRun.finished || digRun.revealed.has(index) || index<0 || index>=25) return;
+            digRun.revealed.add(index);
+            digRun.moves--;
+            if (digRun.relics.has(index)) { digRun.found++; playQuackSound(1.2); showToast("Relic located! "+digRun.found+"/3 recovered.", "success"); }
+            else playQuackSound(.72);
+            if (digRun.found >= 3) {
+                digRun.finished = true;
+                digRun.busy = true;
+                renderDigBoard();
+                const status = document.getElementById("digRunStatus");
+                if (status) status.textContent = "RELICS FOUND! VERIFYING YOUR EXPEDITION…";
+                try {
+                    const result = await requireEconomyApi("excavate", {});
+                    applyAuthoritativeEconomy(result);
+                    try { localStorage.setItem(DIG_EXPEDITION_KEY,String(digExpeditionCount()+1)); } catch {}
+                    saveGame();
+                    showToast(result.message || "Expedition reward verified!", "success");
+                    digRun = null;
+                    renderAll();
+                    openModal("dig");
+                } catch (error) {
+                    digRun.busy = false;
+                    digRun.finished = true;
+                    const status = document.getElementById("digRunStatus");
+                    if (status) status.textContent = error.message || "The server could not verify this excavation. Your relic board is preserved.";
+                    renderDigBoard();
+                }
+                return;
+            }
+            if (digRun.moves <= 0) digRun.finished = true;
+            renderDigBoard();
         }
 
 const ARCADE_STORY_KEY = "dq_bakery_story_chapter_v1";
