@@ -286,14 +286,14 @@ test("Duck Voice Studio keeps speech preferences local and leaves the server eco
 });
 
 test("weather drops are clickable and server-authoritative with per-player event claim limits", () => {
-  assert.match(frontend, /function renderAdminWeatherEvent\\(kind, intensity = 100, eventId = ""\\)/);
-  assert.match(frontend, /data-weather-drop/);
-  assert.match(frontend, /requireEconomyApi\\("weather-collect"/);
-  assert.match(frontend, /applyAuthoritativeEconomy\\(result\\)/);
-  assert.match(worker, /"weather-collect"/);
-  assert.match(worker, /weather_event_claims/);
-  assert.match(worker, /all 8 drops from this event/);
-  assert.match(worker, /claim_token/);
+  assert.ok(frontend.includes('function renderAdminWeatherEvent(kind, intensity = 100, eventId = "")'));
+  assert.ok(frontend.includes("data-weather-drop"));
+  assert.ok(frontend.includes('requireEconomyApi("weather-collect"'));
+  assert.ok(frontend.includes("applyAuthoritativeEconomy(result)"));
+  assert.ok(worker.includes('"weather-collect"'));
+  assert.ok(worker.includes("weather_event_claims"));
+  assert.ok(worker.includes("all 8 drops from this event"));
+  assert.ok(worker.includes("claim_token"));
 });
 
 
