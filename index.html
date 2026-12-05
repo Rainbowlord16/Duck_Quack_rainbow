@@ -698,14 +698,27 @@
         @media (prefers-reduced-motion: reduce) {
             .dq-admin-rain-item, .dq-admin-storm-wash, .dq-admin-rain-glow { animation-duration: 8s !important; }
         }
-        .skin-showcase-card{position:relative;overflow:hidden;border:1px solid rgba(148,163,184,.14);background:linear-gradient(155deg,rgba(30,41,59,.92),rgba(8,15,30,.96));transition:transform .24s cubic-bezier(.2,.8,.2,1),border-color .24s,box-shadow .24s}
-        .skin-showcase-card:hover{transform:translateY(-4px);border-color:rgba(103,232,249,.42);box-shadow:0 16px 32px -20px rgba(34,211,238,.48)}
-        .skin-showcase-card.is-equipped{border-color:rgba(251,191,36,.72);box-shadow:inset 0 0 0 1px rgba(251,191,36,.15),0 0 24px -12px rgba(251,191,36,.6)}
-        .skin-art-stage{background:radial-gradient(ellipse at 50% 75%,rgba(34,211,238,.15),transparent 68%),linear-gradient(145deg,rgba(15,23,42,.96),rgba(30,41,59,.72));border:1px solid rgba(255,255,255,.09)}
-        .skin-art-stage svg{overflow:visible;filter:drop-shadow(0 9px 8px rgba(0,0,0,.3));animation:skinDuckFloat 4s ease-in-out infinite}
+        /* Skin collection: the new illustrated ducks stay centre stage. */
+        .skin-showcase-card{--skin-accent:103,232,249;position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(148,163,184,.18);background:radial-gradient(ellipse at 50% -18%,rgba(var(--skin-accent),.16),transparent 62%),linear-gradient(155deg,rgba(30,41,59,.97),rgba(7,12,25,.99));box-shadow:0 10px 28px -22px rgba(0,0,0,.85);transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,box-shadow .28s}
+        .skin-showcase-card:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--skin-accent),.72),transparent);opacity:.75;pointer-events:none}
+        .skin-showcase-card:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 25%,rgba(255,255,255,.045) 46%,transparent 68%);transform:translateX(-120%);transition:transform .75s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+        .skin-showcase-card:hover{transform:translateY(-5px) scale(1.012);border-color:rgba(var(--skin-accent),.58);box-shadow:0 18px 38px -22px rgba(var(--skin-accent),.48),0 12px 24px -20px #000}
+        .skin-showcase-card:hover:after{transform:translateX(120%)}
+        .skin-showcase-card.is-equipped{border-color:rgba(251,191,36,.82);box-shadow:inset 0 0 0 1px rgba(251,191,36,.2),0 0 0 1px rgba(251,191,36,.12),0 0 30px -15px rgba(251,191,36,.72)}
+        .skin-showcase-card[data-skin="cyber"]{--skin-accent:34,211,238}.skin-showcase-card[data-skin="golden"]{--skin-accent:251,191,36}.skin-showcase-card[data-skin="void"]{--skin-accent:192,132,252}.skin-showcase-card[data-skin="emerald"]{--skin-accent:52,211,153}.skin-showcase-card[data-skin="rainbow_creator"]{--skin-accent:244,114,182}.skin-showcase-card[data-skin="obsidian_creator"]{--skin-accent:129,140,248}.skin-showcase-card[data-skin="supernova_creator"]{--skin-accent:251,146,60}
+        .skin-art-stage{position:relative;display:grid;place-items:center;isolation:isolate;background:radial-gradient(ellipse at 50% 72%,rgba(var(--skin-accent,34,211,238),.2),transparent 65%),linear-gradient(145deg,rgba(15,23,42,.98),rgba(30,41,59,.72));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -18px 30px rgba(2,6,23,.24)}
+        .skin-art-stage:before{content:"";position:absolute;inset:8%;border:1px solid rgba(var(--skin-accent,34,211,238),.2);border-radius:50%;transform:rotate(-18deg) scaleY(.42);box-shadow:0 0 22px rgba(var(--skin-accent,34,211,238),.12);pointer-events:none}
+        .skin-art-stage:after{content:"";position:absolute;left:20%;right:20%;bottom:10%;height:12%;border-radius:50%;background:rgba(var(--skin-accent,34,211,238),.2);filter:blur(12px);z-index:-1;pointer-events:none}
+        .skin-art-stage svg{position:relative;z-index:1;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 10px 9px rgba(0,0,0,.34));animation:skinDuckFloat 4.2s ease-in-out infinite}
         .skin-showcase-card:nth-child(2n) .skin-art-stage svg{animation-delay:-1.2s}.skin-showcase-card:nth-child(3n) .skin-art-stage svg{animation-delay:-2.3s}
-        @keyframes skinDuckFloat{0%,100%{transform:translateY(1px) rotate(-1deg)}50%{transform:translateY(-4px) rotate(1deg)}}
-        @media(prefers-reduced-motion:reduce){.skin-art-stage svg{animation:none}.skin-showcase-card{transition:none}}
+        .skin-rarity-chip{display:inline-flex;align-items:center;justify-content:center;min-height:18px;padding:3px 8px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(15,23,42,.72);font-size:8px;font-weight:900;letter-spacing:.16em}
+        .rarity-starter{color:#cbd5e1}.rarity-uncommon{color:#6ee7b7;border-color:rgba(52,211,153,.3)}.rarity-rare{color:#7dd3fc;border-color:rgba(56,189,248,.34)}.rarity-epic{color:#d8b4fe;border-color:rgba(192,132,252,.4);box-shadow:0 0 14px rgba(168,85,247,.12)}.rarity-limited{color:#fcd34d;border-color:rgba(251,191,36,.48);box-shadow:0 0 14px rgba(251,191,36,.16)}
+        .skin-showcase-card button{position:relative;z-index:2;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+        .skin-showcase-card button:hover{filter:brightness(1.1);box-shadow:0 6px 18px -10px rgba(34,211,238,.7)}
+        .skin-showcase-card button:active{transform:scale(.97)}
+        @keyframes skinDuckFloat{0%,100%{transform:translateY(1px) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1deg)}}
+        @media(hover:none){.skin-showcase-card:hover{transform:none}.skin-showcase-card:hover:after{transform:translateX(-120%)}}
+        @media(prefers-reduced-motion:reduce){.skin-art-stage svg{animation:none}.skin-showcase-card,.skin-showcase-card:after,.skin-showcase-card button{transition:none}}.skin-showcase-card{transition:none}}
         
 </style>
 </head>
@@ -3857,9 +3870,9 @@ for (const packet of bossPackets) {
                                     const owned = state.unlockedSkins.includes(s.id) || (s.creatorOnly && state.isAdminAuthenticated);
                                     const eq = state.skin === s.id;
                                     const rarity = s.creatorOnly ? "LIMITED" : s.cost >= 10000 ? "EPIC" : s.cost >= 2500 ? "RARE" : s.cost >= 500 ? "UNCOMMON" : "STARTER";
-                                    return `<article class="skin-showcase-card ${eq ? "is-equipped" : ""} rounded-2xl p-2.5 text-center space-y-2">
-                                        <div class="skin-art-stage relative mx-auto w-full max-w-[132px] aspect-square rounded-2xl overflow-hidden">${buildDuckSvgMarkup(s.id, "none", "none")}</div>
-                                        <div class="text-[8px] font-black tracking-[.16em] text-cyan-200">${rarity}</div>
+                                    return `<article class="skin-showcase-card ${eq ? "is-equipped" : ""} rounded-2xl p-2.5 text-center space-y-2" data-skin="${s.id}" data-rarity="${rarity.toLowerCase()}">
+                                        <div class="skin-art-stage relative mx-auto w-full max-w-[148px] aspect-square rounded-2xl overflow-hidden">${buildDuckSvgMarkup(s.id, "none", "none")}</div>
+                                        <div class="skin-rarity-chip rarity-${rarity.toLowerCase()}">${rarity}</div>
                                         <div class="text-xs font-extrabold text-white leading-tight min-h-[2rem] flex items-center justify-center">${s.name}</div>
                                         <button onclick="equipOrBuySkin('${s.id}')" class="w-full py-2 rounded-xl text-[10px] font-black tracking-wide ${eq ? "bg-amber-300 text-slate-950" : owned ? "bg-slate-800 text-white" : "bg-cyan-400 text-slate-950"}">
                                             ${eq ? "✓ EQUIPPED" : owned ? "WEAR SKIN" : s.creatorOnly ? "CREATOR ONLY" : "✦ " + formatNum(s.cost) + " GEMS"}
