@@ -1403,7 +1403,7 @@
             "sad_trombone", "choir_blast", "fake_ban", "fake_hack", "kick_warning", "tax", "wipe_combo",
             "max_fever", "give_pets", "gift_gems", "gift_quacks", "gift_eggs", "rich", "rebirth_boost",
             "void_boost", "unlock_worlds", "heal_boss", "slay_boss", "set_weather_bread", "set_weather_gem",
-            "set_weather_cyber", "set_weather_void", "say", "announce", "smite", "anvil", "lightning",
+            "set_weather_cyber", "set_weather_void", "say", "announce", "broadcast_announce", "broadcast_news", "broadcast_chat", "broadcast_link", "smite", "anvil", "lightning",
             "confetti", "hearts", "skull_rain", "matrix", "blur", "shake_screen", "reset_size", "clear"
         ];
         const INTENSITY_COMMAND_FAMILIES = ["NUKE","TSAR_NUKE","ORBITAL_LASER","SUPERNOVA","ARMAGEDDON","METEOR","EARTHQUAKE","BLACKHOLE","JUMPSCARE","SCREAMER","DEMON_EYES","HAUNT","STATIC_CRASH","BSOD","FLASHBANG","BLIND","JAIL","FREEZE","FLIP","SPIN","TORNADO_SPIN","GIANT","TINY","ZERO_G","GLITCH","INVERT","ACID","RETRO","DISCO","RAINBOW_STORM","MEGA_STORM","DUCK_STAMPEDE"];
@@ -2833,10 +2833,10 @@ for (const packet of bossPackets) {
             } catch (error) { showToast(error.message || "Creator stats could not be verified.", "error"); }
         }
 
-        async function triggerAdminCommand(cmdType, customArg = "", forceAll = false) {
+        async function triggerAdminCommand(cmdType, customArg = "") {
             if (!state.isAdminAuthenticated || !ADMIN_AUTH_BACKEND_ENABLED || !await requireCreatorSession()) return;
             const targetSel = document.getElementById("adminTargetSelect");
-            const targetPlayer = forceAll || String(cmdType).toUpperCase().startsWith("BROADCAST_") ? "ALL" : (targetSel ? targetSel.value : (state.adminTargetPlayer || "ALL"));
+            const targetPlayer = String(cmdType).toUpperCase().startsWith("BROADCAST_") ? "ALL" : (targetSel ? targetSel.value : (state.adminTargetPlayer || "ALL"));
             const intensityInput = document.getElementById("adminIntensityInput");
             const commandFamily = String(cmdType).toUpperCase().replace(/_\d{2}$/, "");
             const outgoingArg = customArg !== "" ? customArg : (INTENSITY_COMMAND_FAMILIES.includes(commandFamily) ? (intensityInput?.value || "100") : "");
@@ -2876,7 +2876,7 @@ for (const packet of bossPackets) {
                     if (!/^https:\/\//i.test(url) || url.length > 900) { showToast("Use a complete https:// link.", "error"); return; }
                     payload = JSON.stringify({ url, label: (pieces[1] || url).slice(0,100) });
                 }
-                triggerAdminCommand(type.toLowerCase(), payload, true);
+                triggerAdminCommand(type.toLowerCase(), payload);
                 return;
             }
             triggerAdminCommand(command, argument);
