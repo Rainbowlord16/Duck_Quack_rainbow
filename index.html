@@ -4357,16 +4357,26 @@ for (const packet of bossPackets) {
                     </div>
                 </div>`;
             } else if (id === "dig") {
-                title.textContent = "Ancient Relic Dig Site";
-                body.innerHTML = `<div class="panel-subcard rounded-2xl p-5 text-center space-y-3">
-                    <svg viewBox="0 0 64 64" class="w-12 h-12 mx-auto text-orange-400" fill="none" stroke="currentColor" stroke-width="3.5">
-                        <path d="M14 50 L46 18"/><path d="M34 12 C44 12 52 20 52 30"/><polygon points="22,42 12,52 16,56 26,46" fill="#fb923c"/>
-                    </svg>
-                    <p class="text-xs text-slate-300">Excavate the pond bed for Gems, Feathers, Void Shards, and Ancient Relics!</p>
-                    <button onclick="excavateDigSite()" class="px-6 py-2.5 rounded-xl bg-orange-400 hover:bg-orange-300 text-slate-950 font-extrabold text-xs">
-                        Excavate Relic Mound (150 Gems)
-                    </button>
-                </div>`;
+                title.textContent = "The Sunken Archive Expedition";
+                const chapterIndex = digExpeditionChapter();
+                const chapter = DIG_EXPEDITION[Math.min(chapterIndex,DIG_EXPEDITION.length-1)];
+                const digs = digExpeditionCount();
+                const storyDone = chapterIndex >= DIG_EXPEDITION.length;
+                body.innerHTML = '<div class="space-y-4">' +
+                    '<section class="rounded-2xl p-4 text-left" style="background:linear-gradient(145deg,#082f49,#155e75 55%,#0e7490);border:1px solid #38bdf8;color:#e0f2fe">' +
+                        '<div class="flex items-center justify-between gap-2"><span class="text-[10px] font-black uppercase tracking-[.18em] text-cyan-200">' + (storyDone?"EXPEDITION COMPLETE":"FIELD JOURNAL · CHAPTER "+(chapterIndex+1)) + '</span><span class="rounded-full px-2 py-1 text-[9px] font-black bg-cyan-950/60 text-cyan-100">' + digs + ' excavations</span></div>' +
+                        '<h3 class="mt-2 text-xl font-black">' + (storyDone?"Keeper of the Sunken Archive":chapter.title) + '</h3>' +
+                        '<p class="mt-1 text-xs leading-relaxed text-cyan-100/90">' + (storyDone?"The Archive secrets have surfaced. Keep exploring its chambers and uncover more treasure from the pond forgotten past.":chapter.story) + '</p>' +
+                        '<div class="mt-3 rounded-xl border border-cyan-200/20 bg-slate-950/20 p-3"><div class="text-[9px] font-black uppercase tracking-wider text-cyan-200">Expedition objective</div><div class="mt-1 text-xs font-bold">' + (storyDone?"Continue the archaeological survey":chapter.goal) + '</div></div>' +
+                        '<div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-950/40"><div class="h-full rounded-full bg-cyan-300 transition-all" style="width:' + Math.min(100,(digs%3)/3*100) + '%"></div></div>' +
+                        '<div class="mt-1 flex justify-between text-[9px] font-bold text-cyan-100/75"><span>Chamber survey</span><span>' + (digs%3) + '/3 finds logged</span></div>' +
+                    '</section>' +
+                    '<section class="panel-subcard rounded-2xl p-4 space-y-3"><div class="flex items-center gap-3">' +
+                        '<svg viewBox="0 0 72 72" class="w-14 h-14 shrink-0" aria-hidden="true"><defs><linearGradient id="digRelicGem" x1="8" y1="4" x2="62" y2="68"><stop stop-color="#cffafe"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#164e63"/></linearGradient></defs><path d="m36 5 25 17-8 34-17 11-17-11-8-34z" fill="url(#digRelicGem)" stroke="#a5f3fc" stroke-width="2"/><path d="m11 22 25 11 25-11M36 33v34M19 56l17-23 17 23" fill="none" stroke="#ecfeff" stroke-opacity=".7" stroke-width="1.5"/><circle cx="36" cy="30" r="4" fill="#fff" opacity=".8"/></svg>' +
+                        '<div class="min-w-0"><div class="font-extrabold text-sm">The Relic Mound</div><p class="text-xs text-slate-400">A sealed chamber lies beneath the pond floor. Each excavation helps map the lost archive.</p></div></div>' +
+                        '<button onclick="excavateDigSite()" class="w-full px-6 py-3 rounded-xl bg-orange-400 hover:bg-orange-300 text-slate-950 font-extrabold text-xs">Begin excavation · 150 Gems</button>' +
+                        '<p class="text-[10px] text-center text-slate-500">Rewards are verified by the game server. Your expedition journal is saved on this device.</p></section>' +
+                    '<section class="grid grid-cols-3 gap-2 text-center"><div class="panel-subcard rounded-xl p-2"><div class="text-[9px] text-slate-400">Survey</div><div class="text-xs font-black text-cyan-300">3 finds</div></div><div class="panel-subcard rounded-xl p-2"><div class="text-[9px] text-slate-400">Mystery</div><div class="text-xs font-black text-violet-300">Ancient</div></div><div class="panel-subcard rounded-xl p-2"><div class="text-[9px] text-slate-400">Expedition</div><div class="text-xs font-black text-amber-300">' + Math.min(chapterIndex+1,DIG_EXPEDITION.length) + '/' + DIG_EXPEDITION.length + '</div></div></section></div>';
             } else if (id === "boss") {
                 const pct = Math.max(0, Math.min(100, (coopBossState.hp / coopBossState.maxHp) * 100));
                 title.textContent = `Co-Op World Boss Raid (Stage ${coopBossState.stage + 1})`;
@@ -4708,11 +4718,25 @@ for (const packet of bossPackets) {
             catch (error) { showToast(error.message || "Potion brewing could not be verified.", "error"); }
         }
 
+        const DIG_EXPEDITION_KEY = "dq_sunken_archive_journal_v1";
+        const DIG_EXPEDITION = [
+            { title:"The Silt-Covered Gate", story:"A stone arch has appeared beneath the old pond. Strange duck-shaped carvings suggest this was once the entrance to a forgotten sanctuary.", goal:"Map the entrance and uncover its first relic." },
+            { title:"The Hall of Tides", story:"Beyond the gate is a flooded corridor. Its walls record the rise and fall of the ancient pond kingdom, but the central inscription is missing.", goal:"Search the tide hall for the lost inscription." },
+            { title:"The Pearl Observatory", story:"A domed chamber glimmers below the reeds. The old keepers tracked the stars from here and hid their brightest discoveries in the floor.", goal:"Recover a star-map fragment from the observatory." },
+            { title:"The Heart of the Sunken Archive", story:"The final chamber is sealed by a huge crystal mechanism. The relics you have uncovered are beginning to reveal how it opens.", goal:"Complete the archive survey and reveal its heart." }
+        ];
+        function digExpeditionCount() {
+            try { const n=Number(localStorage.getItem(DIG_EXPEDITION_KEY)||0); return Number.isSafeInteger(n)&&n>0?n:0; } catch { return 0; }
+        }
+        function digExpeditionChapter() { return Math.min(DIG_EXPEDITION.length,Math.floor(digExpeditionCount()/3)); }
         async function excavateDigSite() {
             try {
                 const result = await requireEconomyApi("excavate", {});
-                applyAuthoritativeEconomy(result); saveGame(); renderAll();
-                showToast(result.message || "Excavation rewards received!", "success");
+                applyAuthoritativeEconomy(result);
+                try { localStorage.setItem(DIG_EXPEDITION_KEY,String(digExpeditionCount()+1)); } catch {}
+                saveGame(); renderAll();
+                showToast(result.message || "Expedition find recovered!", "success");
+                openModal("dig");
             } catch (error) { showToast(error.message || "Excavation could not be verified.", "error"); }
         }
 
