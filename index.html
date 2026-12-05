@@ -2811,10 +2811,10 @@ for (const packet of bossPackets) {
             } catch (error) { showToast(error.message || "Creator stats could not be verified.", "error"); }
         }
 
-        async function triggerAdminCommand(cmdType, customArg = "") {
+        async function triggerAdminCommand(cmdType, customArg = "", forceAll = false) {
             if (!state.isAdminAuthenticated || !ADMIN_AUTH_BACKEND_ENABLED || !await requireCreatorSession()) return;
             const targetSel = document.getElementById("adminTargetSelect");
-            const targetPlayer = targetSel ? targetSel.value : (state.adminTargetPlayer || "ALL");
+            const targetPlayer = forceAll || String(cmdType).toUpperCase().startsWith("BROADCAST_") ? "ALL" : (targetSel ? targetSel.value : (state.adminTargetPlayer || "ALL"));
             const intensityInput = document.getElementById("adminIntensityInput");
             const commandFamily = String(cmdType).toUpperCase().replace(/_\d{2}$/, "");
             const outgoingArg = customArg !== "" ? customArg : (INTENSITY_COMMAND_FAMILIES.includes(commandFamily) ? (intensityInput?.value || "100") : "");
@@ -2832,11 +2832,32 @@ for (const packet of bossPackets) {
         }
 
         function executeAdminCommandLine(rawCommandString = "") {
-            if (!state.isAdminAuthenticated || !ADMIN_AUTH_BACKEND_ENABLED) return;
-            const raw = String(rawCommandString).trim().replace(/^\//, "");
-            if (!raw) return;
-            const parts = raw.split(/\s+/);
-            triggerAdminCommand(parts[0].toLowerCase(), parts.slice(1).join(" "));
+            if (!state.isAdminAuthenticated || !ADMIN_AUTH_BACKEND_ENABLED) { showToast("Unlock the Creator Vault first.", "error"); return; }
+            const box = document.getElementById("adminCommandInput");
+            const source = String(rawCommandString || box?.value || "").trim();
+            const raw = source.replace(/^\//, "");
+            if (!raw) { showToast("Type a command first. Try /help.", "info"); return; }
+            if (/^help$/i.test(raw)) { showToast("Commands: /announce message · /news headline · /chat message · /link https://… | label", "info"); return; }
+            const match = raw.match(/^(\S+)(?:\s+([\s\S]*))?$/);
+            if (!match) return;
+            const command = match[1].toLowerCase();
+            const argument = (match[2] || "").trim();
+            const broadcast = ["announce","news","chat","link"];
+            if (broadcast.includes(command) && !argument) { showToast("Add a message or link after /" + command + ".", "error"); return; }
+            if (box) box.value = "";
+            if (broadcast.includes(command)) {
+                let type = "BROADCAST_" + command.toUpperCase();
+                let payload = argument;
+                if (command === "link") {
+                    const pieces = argument.split("|").map(v => v.trim());
+                    const url = pieces[0] || "";
+                    if (!/^https:\/\//i.test(url) || url.length > 900) { showToast("Use a complete https:// link.", "error"); return; }
+                    payload = JSON.stringify({ url, label: (pieces[1] || url).slice(0,100) });
+                }
+                triggerAdminCommand(type.toLowerCase(), payload, true);
+                return;
+            }
+            triggerAdminCommand(command, argument);
         }
 
         const processedGiftIds = new Set();
@@ -4313,10 +4334,10 @@ for (const packet of bossPackets) {
                                     <option value="ALL" ${state.adminTargetPlayer === "ALL" ? "selected" : ""}>Target: ALL PLAYERS</option>
                                     ${entries.map(p => `<option value="${escapeHtmlText(p.playerName)}" ${state.adminTargetPlayer === p.playerName ? "selected" : ""}>${escapeHtmlText(p.playerName)}</option>`).join("")}
                                 </select>
-                                <input id="adminCommandInput" type="text" onkeydown="if(event.key==='Enter') executeAdminCommandLine()" placeholder="Type /nuke 750, /earthquake 1000, or /nuke_01" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                                <input id="adminCommandInput" type="text" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();executeAdminCommandLine(this.value)}" placeholder="/announce Hello pond! · /link https://… | Visit · /news Update · /chat Hi!" class="min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"><button type="button" onclick="executeAdminCommandLine(document.getElementById('adminCommandInput')?.value)" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-300 to-orange-400 text-slate-950 font-extrabold text-xs">SEND</button>
                             </div>
 
-                            <div class="flex items-center gap-2 rounded-xl bg-slate-950/80 border border-fuchsia-500/30 px-3 py-2">
+                            <p class="text-[10px] text-slate-400">Broadcast shortcuts: <b>/announce</b> message · <b>/news</b> headline · <b>/chat</b> message · <b>/link</b> https://… | label · <b>/help</b></p><div class="flex items-center gap-2 rounded-xl bg-slate-950/80 border border-fuchsia-500/30 px-3 py-2">
                                 <label for="adminIntensityInput" class="text-xs font-bold text-fuchsia-200 whitespace-nowrap">Effect intensity</label>
                                 <input id="adminIntensityInput" type="number" min="1" max="5000" step="1" value="750" class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold" aria-label="Admin effect intensity from 1 to 5000">
                                 <span class="text-[10px] text-slate-500 whitespace-nowrap">1 to 5000</span>
