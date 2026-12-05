@@ -46,6 +46,11 @@ assert parser.ids.count("upgradesList") == 1
 assert parser.ids.count("buyMult1") == 1
 assert parser.ids.count("buyMult10") == 1
 assert parser.ids.count("buyMult50") == 1
+# Static page markup must not contain JavaScript template expressions: they
+# are only interpolated inside runtime template strings, never in raw HTML.
+static_markup = SOURCE.split("<script", 1)[0]
+assert not re.search(r"\$\{(?:gameIconSvg|adminCommandIcon)\(", static_markup), "Unrendered icon template expression leaked into static HTML"
+assert 'aria-hidden="true"><path d="M13 2 4.5 13h6l-.8 9L19.5 10h-6z"' in static_markup, "Core Upgrades bolt SVG is missing"
 sidebar_start = SOURCE.index("<!-- LEFT COLUMN: WORLDS & UPGRADES -->")
 sidebar_end = SOURCE.index("<!-- CENTER COLUMN:", sidebar_start)
 sidebar = SOURCE[sidebar_start:sidebar_end]
