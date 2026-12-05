@@ -782,9 +782,21 @@
         .dq-weather-catch-label{font-size:9px;bottom:5px;opacity:.9;text-shadow:0 1px 5px #020617}
         @media(max-width:700px){.dq-weather-collectible{width:96px!important;height:96px!important;min-width:96px;min-height:96px;padding:20px!important}.dq-weather-collectible svg{width:46px!important;height:46px!important}}
 
+
+        /* Persistent light/dark appearance toggle */
+        body.dq-light { background: radial-gradient(circle at 50% 0%, #eaf4ff 0%, #f7f9fc 72%); color:#172033; }
+        body.dq-light .panel-card, body.dq-light .panel-subcard { background:rgba(255,255,255,.88)!important; color:#172033!important; border-color:rgba(100,116,139,.22)!important; box-shadow:0 12px 36px rgba(15,23,42,.08); }
+        body.dq-light .text-white, body.dq-light .text-slate-100, body.dq-light .text-slate-200, body.dq-light .text-slate-300 { color:#243247!important; }
+        body.dq-light .text-slate-400, body.dq-light .text-slate-500 { color:#64748b!important; }
+        body.dq-light input:not([type=checkbox]):not([type=range]), body.dq-light select, body.dq-light textarea { background:#fff!important; color:#172033!important; border-color:#cbd5e1!important; }
+        body.dq-light .bg-slate-950, body.dq-light .bg-slate-950\/80, body.dq-light .bg-slate-900, body.dq-light .bg-slate-800 { background-color:#e9eff7!important; color:#243247!important; }
+        #dqThemeToggle { position:fixed; z-index:120; top:12px; right:12px; display:flex; align-items:center; gap:7px; padding:9px 12px; border:1px solid rgba(148,163,184,.35); border-radius:999px; background:rgba(15,23,42,.78); color:#f8fafc; font-size:11px; font-weight:800; backdrop-filter:blur(16px); box-shadow:0 8px 24px rgba(0,0,0,.18); }
+        body.dq-light #dqThemeToggle { background:rgba(255,255,255,.9); color:#172033; }
+        @media(max-width:640px){#dqThemeToggle{top:8px;right:8px;padding:8px 10px;font-size:10px}}
 </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+    <button id="dqThemeToggle" type="button" onclick="toggleDQTheme()" aria-label="Switch color theme">☀️ Light mode</button>
 
     <!-- FULL-BLEED HORROR PHOTO JUMPSCARE OVERLAY -->
     <div id="jumpscareOverlay" style="display:none;position:fixed;inset:0;width:100vw;height:100dvh;background:#000;z-index:999999;justify-content:center;align-items:center;overflow:hidden;pointer-events:none;">
@@ -1183,6 +1195,16 @@
            1. CORE CONFIG, NUMBER FORMATTER & GAME DATA
            ========================================================================= */
         const CREATOR_USERNAME = "RainbowLord16";
+        const DQ_THEME_KEY = "dq_color_theme_v1";
+        function applyDQTheme(theme) {
+            const light = theme === "light";
+            document.body.classList.toggle("dq-light", light);
+            const button = document.getElementById("dqThemeToggle");
+            if (button) { button.textContent = light ? "🌙 Dark mode" : "☀️ Light mode"; button.setAttribute("aria-label", light ? "Switch to dark theme" : "Switch to light theme"); }
+            try { localStorage.setItem(DQ_THEME_KEY, light ? "light" : "dark"); } catch {}
+        }
+        function toggleDQTheme() { applyDQTheme(document.body.classList.contains("dq-light") ? "dark" : "light"); }
+        try { applyDQTheme(localStorage.getItem(DQ_THEME_KEY) === "light" ? "light" : "dark"); } catch { applyDQTheme("dark"); }
         const CREATOR_SLOT_ID = "creator_rainbowlord16_official";
         // Static hosting cannot establish administrator identity securely.
         const ADMIN_AUTH_BACKEND_ENABLED = true;
@@ -1806,7 +1828,7 @@
                 // Public chat fields cannot authenticate a creator identity.
                 const isCreator = false;
                 if (isSystem) {
-                    return `<div class="px-2 py-1 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/30 text-fuchsia-200 font-bold text-[11px]">⚡ ${escapeHtmlText(msg.text)}</div>`;
+                    return `<div class="px-2 py-1 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/30 text-fuchsia-200 font-bold text-[11px]">⚡ ${escapeHtmlText(msg.text)}${msg.linkUrl ? ` <a href="${escapeHtmlText(msg.linkUrl)}" target="_blank" rel="noopener noreferrer" class="underline text-cyan-200">${escapeHtmlText(msg.linkLabel || "Open link")}</a>` : ""}</div>`;
                 }
                 return `<div class="leading-snug">
                     ${isCreator ? `<span class="px-1.5 py-0.5 rounded bg-gradient-to-r from-fuchsia-500 to-amber-400 text-slate-950 font-extrabold text-[9px] mr-1">CREATOR</span>` : ""}
@@ -2970,6 +2992,15 @@ for (const packet of bossPackets) {
             }
         }
 
+        function appendAdminBroadcastToChat(kind, message, linkUrl = "", linkLabel = "") {
+            const clean = String(message || "").trim().slice(0, 1000);
+            if (!clean) return;
+            const safeUrl = /^https:\/\//i.test(String(linkUrl || "")) ? String(linkUrl).slice(0, 900) : "";
+            globalChatMessages.push({ id: "admin-broadcast-" + Date.now() + "-" + Math.random().toString(36).slice(2,8), sender: CREATOR_USERNAME, text: "[" + kind + "] " + clean, timestamp: Date.now(), isSystem: true, linkUrl: safeUrl, linkLabel: String(linkLabel || "Open link").slice(0,100) });
+            globalChatMessages = globalChatMessages.slice(-60);
+            renderGlobalChat();
+        }
+
         function applyAdminAbuseEvent(evt, isVerifiedServerEvent = false) {
             // Only server-ledger events are trusted; public MQTT and ntfy event packets are ignored.
             const incomingType = String(evt?.type || "").toUpperCase();
@@ -3006,7 +3037,27 @@ for (const packet of bossPackets) {
                 setTimeout(() => banner.classList.add("hidden"), 4500);
             }
 
-            if (type === "JUMPSCARE" || type === "SCREAMER" || type === "DEMON_EYES" || type === "HAUNT") {
+            if (type.startsWith("BROADCAST_")) {
+                const kind = type.replace("BROADCAST_", "");
+                let content = String(evt.arg || "");
+                let linkUrl = "", linkLabel = "";
+                if (kind === "LINK") {
+                    try {
+                        const parsed = JSON.parse(content);
+                        linkUrl = /^https:\/\//i.test(parsed.url || "") ? parsed.url : "";
+                        linkLabel = String(parsed.label || "Open link").slice(0,100);
+                        content = "A link was shared: " + linkLabel;
+                    } catch { content = "A link was shared."; }
+                }
+                const headline = kind === "ANNOUNCE" ? "📣 ANNOUNCEMENT" : kind === "NEWS" ? "📰 GAME NEWS" : kind === "LINK" ? "🔗 COMMUNITY LINK" : "💬 CREATOR MESSAGE";
+                if (banner && bannerText) {
+                    bannerText.textContent = headline + " · " + content.slice(0, 240);
+                    banner.classList.remove("hidden");
+                    setTimeout(() => banner.classList.add("hidden"), 9000);
+                }
+                appendAdminBroadcastToChat(headline, content, linkUrl, linkLabel);
+                showToast(headline + " received from Creator.", "info");
+            } else if (type === "JUMPSCARE" || type === "SCREAMER" || type === "DEMON_EYES" || type === "HAUNT") {
                 triggerPhotoJumpscare();
             } else if (type === "NUKE" || type === "TSAR_NUKE" || type === "ARMAGEDDON" || type === "SUPERNOVA") {
                 playDramaticSfx("nuke");
