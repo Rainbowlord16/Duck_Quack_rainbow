@@ -934,6 +934,33 @@
         .dq-chat-broadcast-line a { color:#67e8f9; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
         .dq-chat-broadcast-line a:hover { text-decoration-thickness:2px; }
         body.dq-light #gameAppRoot .panel-card, body.dq-light #gameAppRoot .panel-subcard { background:#fff!important;color:#26364b!important;border-color:#d7e1ed!important; }
+
+        /* Light-mode corrections for the actual currency chips and modal-only systems. */
+        body.dq-light header .max-w-\[1440px\] > div:nth-child(2) > div,
+        body.dq-light header > div > div:nth-child(2) > div {
+            background:linear-gradient(180deg,#fff 0%,#f1f6fc 100%)!important;
+            color:#26364b!important;border:1px solid #d2deeb!important;
+            box-shadow:0 3px 12px rgba(39,61,88,.08)!important;
+        }
+        body.dq-light header .max-w-\[1440px\] > div:nth-child(2) > div .text-slate-400 { color:#6b7d93!important; }
+        body.dq-light #systemModalBackdrop [role="dialog"] { background:#fff!important;color:#26364b!important;border-color:#d4dfeb!important; }
+        body.dq-light #systemModalBackdrop [role="dialog"] > div:first-child { background:#f4f7fb!important;border-color:#dce5ef!important; }
+        body.dq-light #systemModalBackdrop #systemModalBody .panel-subcard,
+        body.dq-light #systemModalBackdrop #systemModalBody [class*="bg-slate-950"],
+        body.dq-light #systemModalBackdrop #systemModalBody [class*="bg-slate-900"],
+        body.dq-light #systemModalBackdrop #systemModalBody [class*="bg-slate-800"] {
+            background:#f5f8fc!important;color:#30445e!important;border-color:#d8e2ee!important;
+        }
+        body.dq-light #systemModalBackdrop #systemModalBody [class*="text-white"],
+        body.dq-light #systemModalBackdrop #systemModalBody [class*="text-slate-100"],
+        body.dq-light #systemModalBackdrop #systemModalBody [class*="text-slate-200"],
+        body.dq-light #systemModalBackdrop #systemModalBody [class*="text-slate-300"] { color:#30445e!important; }
+        body.dq-light #systemModalBackdrop #systemModalBody [class*="text-slate-400"],
+        body.dq-light #systemModalBackdrop #systemModalBody [class*="text-slate-500"] { color:#687d96!important; }
+        body.dq-light #systemModalBackdrop #systemModalBody input:not([type=checkbox]):not([type=range]),
+        body.dq-light #systemModalBackdrop #systemModalBody select,
+        body.dq-light #systemModalBackdrop #systemModalBody textarea { background:#fff!important;color:#26364b!important;border-color:#cbd8e6!important; }
+
 </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
