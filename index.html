@@ -785,18 +785,24 @@
 
         /* Persistent light/dark appearance toggle */
         body.dq-light { background: radial-gradient(circle at 50% 0%, #eaf4ff 0%, #f7f9fc 72%); color:#172033; }
-        body.dq-light .panel-card, body.dq-light .panel-subcard { background:rgba(255,255,255,.88)!important; color:#172033!important; border-color:rgba(100,116,139,.22)!important; box-shadow:0 12px 36px rgba(15,23,42,.08); }
+        body.dq-light .panel-card, body.dq-light .panel-subcard { background:rgba(255,255,255,.96)!important; color:#172033!important; border-color:rgba(100,116,139,.25)!important; box-shadow:0 12px 36px rgba(15,23,42,.08); }
+        body.dq-light header { background:rgba(248,250,252,.94)!important; border-color:#dbe4ef!important; }
+        body.dq-light .bg-slate-950\\/90, body.dq-light .bg-slate-900\\/90 { background-color:#e9eff7!important; color:#243247!important; }
+        body.dq-light .border-slate-800, body.dq-light .border-slate-700, body.dq-light .border-slate-800\\/90 { border-color:#d3deeb!important; }
+        body.dq-light #globalChatFeed { background:#f1f5f9!important; border-color:#d4deea!important; }
+        body.dq-light #globalChatFeed .text-fuchsia-200 { color:#7c2d6c!important; }
         body.dq-light .text-white, body.dq-light .text-slate-100, body.dq-light .text-slate-200, body.dq-light .text-slate-300 { color:#243247!important; }
         body.dq-light .text-slate-400, body.dq-light .text-slate-500 { color:#64748b!important; }
         body.dq-light input:not([type=checkbox]):not([type=range]), body.dq-light select, body.dq-light textarea { background:#fff!important; color:#172033!important; border-color:#cbd5e1!important; }
         body.dq-light .bg-slate-950, body.dq-light .bg-slate-950\/80, body.dq-light .bg-slate-900, body.dq-light .bg-slate-800 { background-color:#e9eff7!important; color:#243247!important; }
-        #dqThemeToggle { position:fixed; z-index:120; top:12px; right:12px; display:flex; align-items:center; gap:7px; padding:9px 12px; border:1px solid rgba(148,163,184,.35); border-radius:999px; background:rgba(15,23,42,.78); color:#f8fafc; font-size:11px; font-weight:800; backdrop-filter:blur(16px); box-shadow:0 8px 24px rgba(0,0,0,.18); }
-        body.dq-light #dqThemeToggle { background:rgba(255,255,255,.9); color:#172033; }
-        @media(max-width:640px){#dqThemeToggle{top:8px;right:8px;padding:8px 10px;font-size:10px}}
+        #dqThemeToggle { position:relative; z-index:2; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:7px 11px; min-height:34px; border:1px solid rgba(148,163,184,.32); border-radius:12px; background:rgba(30,41,59,.92); color:#f8fafc; font-size:11px; font-weight:800; white-space:nowrap; transition:background .18s ease,border-color .18s ease,transform .18s ease; }
+        #dqThemeToggle:hover { transform:translateY(-1px); border-color:rgba(56,189,248,.55); }
+        body.dq-light #dqThemeToggle { background:#fff; color:#172033; border-color:#cbd5e1; }
+        @media(max-width:640px){#dqThemeToggle{padding:6px 8px;min-height:32px;font-size:10px}}
 </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
-    <button id="dqThemeToggle" type="button" onclick="toggleDQTheme()" aria-label="Switch color theme">☀️ Light mode</button>
+    
 
     <!-- FULL-BLEED HORROR PHOTO JUMPSCARE OVERLAY -->
     <div id="jumpscareOverlay" style="display:none;position:fixed;inset:0;width:100vw;height:100dvh;background:#000;z-index:999999;justify-content:center;align-items:center;overflow:hidden;pointer-events:none;">
@@ -909,6 +915,7 @@
                     <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2-3.8-3.7 5.2-.8L12 2z"/><path d="M5 21h14"/></svg>
                     ADMIN
                 </button>
+                <button id="dqThemeToggle" type="button" onclick="toggleDQTheme()" aria-label="Switch color theme">☀️ Light mode</button>
             </div>
         </div>
     </header>
@@ -2845,7 +2852,7 @@ for (const packet of bossPackets) {
                 if (result.event) {
                     const event = { ...result.event, sender: CREATOR_USERNAME, timestamp: Date.now() };
                     applyAdminAbuseEvent(event, true);
-                    appendLocalChatMessage("ADMIN ABUSE", event.message, true, true);
+                    if (!String(cmdType).toUpperCase().startsWith("BROADCAST_")) appendLocalChatMessage("ADMIN ABUSE", event.message, true);
                     showToast("✓ " + String(cmdType).replace(/_/g, " ").toUpperCase() + " sent to " + (event.targetLabel || targetPlayer) + ".", "success");
                 } else {
                     showToast("The server accepted the command, but returned no event record.", "warning");
@@ -3046,7 +3053,7 @@ for (const packet of bossPackets) {
                         const parsed = JSON.parse(content);
                         linkUrl = /^https:\/\//i.test(parsed.url || "") ? parsed.url : "";
                         linkLabel = String(parsed.label || "Open link").slice(0,100);
-                        content = "A link was shared: " + linkLabel;
+                        content = "A link was shared";
                     } catch { content = "A link was shared."; }
                 }
                 const headline = kind === "ANNOUNCE" ? "📣 ANNOUNCEMENT" : kind === "NEWS" ? "📰 GAME NEWS" : kind === "LINK" ? "🔗 COMMUNITY LINK" : "💬 CREATOR MESSAGE";
