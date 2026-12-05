@@ -758,6 +758,15 @@
         @keyframes dqWeatherTrail{to{background-position:240px 240px}}
         @keyframes dqWeatherScan{to{background-position:0 14px}}
         @media(prefers-reduced-motion:reduce){.dq-weather-particle,.dq-weather-aurora,.dq-weather-cloudbank,.dq-weather-lightning,.dq-weather-rainbow,.dq-weather-cosmic-halo,.dq-weather-void-rift,.dq-weather-scanlines,.dq-weather-golden-glow{animation-duration:12s!important}}
+.dq-weather-collectible{border:0;padding:0;background:transparent;cursor:pointer;pointer-events:auto;z-index:4;display:grid;place-items:center;touch-action:manipulation}
+.dq-weather-collectible:hover{filter:brightness(1.3) drop-shadow(0 0 14px rgba(255,255,255,.9));transform:scale(1.22)}
+.dq-weather-collectible:focus-visible{outline:2px solid #fff;border-radius:12px}
+.dq-weather-catch-label{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);font:900 8px/1 system-ui;letter-spacing:.08em;color:#fff;text-shadow:0 1px 5px #000;opacity:0;transition:opacity .15s;pointer-events:none}
+.dq-weather-collectible:hover .dq-weather-catch-label,.dq-weather-collectible:focus-visible .dq-weather-catch-label{opacity:1}
+.dq-weather-collectible.is-catching{animation:dqWeatherCatch .24s ease-out forwards}
+.dq-weather-collectible.is-collected{opacity:0;pointer-events:none}
+.dq-weather-catch-check{font-size:24px;font-weight:1000;color:#bbf7d0;text-shadow:0 0 12px #22c55e}
+@keyframes dqWeatherCatch{to{transform:scale(1.6);opacity:.15}}
 </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
@@ -2863,7 +2872,7 @@ for (const packet of bossPackets) {
         }
 
         let adminWeatherFxSequence = 0;
-        function renderAdminWeatherEvent(kind, intensity = 100) {
+        function renderAdminWeatherEvent(kind, intensity = 100, eventId = "") {
             const layer = document.getElementById("adminFxOverlay");
             if (!layer) return;
             const token = String(++adminWeatherFxSequence);
@@ -2888,7 +2897,7 @@ for (const packet of bossPackets) {
                 const duration = (isGems ? 3.2 : 2.5) + ((i * 7) % 24) / 10;
                 const size = 24 + ((i * 11) % 20);
                 const drift = ((i * 17) % 90) - 45;
-                return '<span class="dq-weather-particle ' + (isGems ? 'dq-weather-meteor' : isBread ? 'dq-weather-bread' : isCyber ? 'dq-weather-cyber' : isVoid ? 'dq-weather-void' : 'dq-weather-star') + '" style="--wx-left:' + left + '%;--wx-delay:-' + delay + 's;--wx-duration:' + duration + 's;--wx-size:' + size + 'px;--wx-drift:' + drift + 'px">' + particleArt(i) + '</span>';
+                const collectible = Boolean(eventId); const tag = collectible ? "button" : "span"; const attrs = collectible ? ' type="button" data-weather-drop="' + i + '" data-weather-event="' + eventId + '" aria-label="Collect weather drop"' : ""; return '<' + tag + attrs + ' class="dq-weather-particle ' + (isGems ? 'dq-weather-meteor' : isBread ? 'dq-weather-bread' : isCyber ? 'dq-weather-cyber' : isVoid ? 'dq-weather-void' : 'dq-weather-star') + (collectible ? ' dq-weather-collectible' : '') + '" style="--wx-left:' + left + '%;--wx-delay:-' + delay + 's;--wx-duration:' + duration + 's;--wx-size:' + size + 'px;--wx-drift:' + drift + 'px">' + particleArt(i) + (collectible ? '<span class="dq-weather-catch-label">CATCH</span>' : '') + '</' + tag + '>';
             }).join("");
             let backdrop = '<div class="dq-weather-aurora"></div>';
             if (isStorm) backdrop += '<div class="dq-weather-cloudbank"></div><div class="dq-weather-lightning"></div><div class="dq-weather-rainbow"></div>';
@@ -2908,6 +2917,21 @@ for (const packet of bossPackets) {
                 delete layer.dataset.eventKind;
                 delete layer.dataset.eventToken;
             }, duration);
+            if (!layer.dataset.collectBound) {
+                layer.dataset.collectBound = "1";
+                layer.addEventListener("click", async (event) => {
+                    const drop = event.target.closest("[data-weather-drop]");
+                    if (!drop || drop.disabled) return;
+                    drop.disabled = true; drop.classList.add("is-catching");
+                    try {
+                        const result = await requireEconomyApi("weather-collect", {eventId: drop.dataset.weatherEvent, dropId: Number(drop.dataset.weatherDrop)});
+                        if (result.weatherReward?.resource !== "showcase") applyAuthoritativeEconomy(result);
+                        drop.classList.add("is-collected"); drop.innerHTML = '<span class="dq-weather-catch-check">✓</span>';
+                        if (result.weatherReward?.message) showToast(result.weatherReward.message, "success");
+                        saveGame();
+                    } catch (error) { drop.disabled = false; drop.classList.remove("is-catching"); showToast(error.message || "That drop could not be collected.", "info"); }
+                });
+            }
         }
 
         function applyAdminAbuseEvent(evt, isVerifiedServerEvent = false) {
@@ -3103,7 +3127,7 @@ for (const packet of bossPackets) {
             } else if (type === "RAINBOW_STORM" || type === "MEGA_STORM") {
                 state.adminServerMult = type === "MEGA_STORM" ? 10000 : 100;
                 state.adminServerMultEndsAt = Date.now() + 60000;
-                renderAdminWeatherEvent(type, intensity);
+                renderAdminWeatherEvent(type, intensity, evt.eventId || "");
                 showToast(`🌈 ${state.adminServerMult}x SERVER STORM ACTIVE FOR 60s!`, "success");
             } else if (type === "RAIN_BREAD" || type === "RAIN_GEMS") {
                 renderAdminWeatherEvent(type, intensity);
@@ -3115,19 +3139,19 @@ for (const packet of bossPackets) {
                 feverActive = true;
             } else if (type === "SET_WEATHER_BREAD") {
                 currentWeather = WEATHERS[1];
-                renderAdminWeatherEvent("SET_WEATHER_BREAD", intensity);
+                renderAdminWeatherEvent("SET_WEATHER_BREAD", intensity, evt.eventId || "");
                 if (state.isAdminAuthenticated) broadcastSharedWorldWeather();
             } else if (type === "SET_WEATHER_GEM") {
                 currentWeather = WEATHERS[2];
-                renderAdminWeatherEvent("SET_WEATHER_GEM", intensity);
+                renderAdminWeatherEvent("SET_WEATHER_GEM", intensity, evt.eventId || "");
                 if (state.isAdminAuthenticated) broadcastSharedWorldWeather();
             } else if (type === "SET_WEATHER_CYBER") {
                 currentWeather = WEATHERS[3];
-                renderAdminWeatherEvent("SET_WEATHER_CYBER", intensity);
+                renderAdminWeatherEvent("SET_WEATHER_CYBER", intensity, evt.eventId || "");
                 if (state.isAdminAuthenticated) broadcastSharedWorldWeather();
             } else if (type === "SET_WEATHER_VOID") {
                 currentWeather = WEATHERS[4];
-                renderAdminWeatherEvent("SET_WEATHER_VOID", intensity);
+                renderAdminWeatherEvent("SET_WEATHER_VOID", intensity, evt.eventId || "");
                 if (state.isAdminAuthenticated) broadcastSharedWorldWeather();
             }
 
