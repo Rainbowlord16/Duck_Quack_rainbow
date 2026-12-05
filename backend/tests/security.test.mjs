@@ -285,17 +285,15 @@ test("Duck Voice Studio keeps speech preferences local and leaves the server eco
   assert.match(frontend, /if \(Math\.random\(\) < 0\.055\) speakDuckVoice/);
 });
 
-test("Creator weather events render cosmetic rain and storms without minting local rewards", () => {
-  assert.match(frontend, /function renderAdminWeatherEvent\(kind, intensity = 100\)/);
-  assert.match(frontend, /renderAdminWeatherEvent\(type, intensity\)/);
-  assert.match(frontend, /type === "RAIN_BREAD" \|\| type === "RAIN_GEMS"/);
-  assert.match(frontend, /dq-admin-rain-item/);
-  assert.match(frontend, /dq-admin-storm-wash/);
-  const start = frontend.indexOf('} else if (type === "RAIN_BREAD" || type === "RAIN_GEMS")');
-  const end = frontend.indexOf('} else if (["GIFT_GEMS"', start);
-  assert.ok(start >= 0 && end > start);
-  const block = frontend.slice(start, end);
-  assert.doesNotMatch(block, /state\.(gems|quacks|lifetimeQuacks|pets|rebirths|voidAscensions|unlockedWorlds)\s*(\+|=|\.)/);
+test("weather drops are clickable and server-authoritative with per-player event claim limits", () => {
+  assert.match(frontend, /function renderAdminWeatherEvent\\(kind, intensity = 100, eventId = ""\\)/);
+  assert.match(frontend, /data-weather-drop/);
+  assert.match(frontend, /requireEconomyApi\\("weather-collect"/);
+  assert.match(frontend, /applyAuthoritativeEconomy\\(result\\)/);
+  assert.match(worker, /"weather-collect"/);
+  assert.match(worker, /weather_event_claims/);
+  assert.match(worker, /all 8 drops from this event/);
+  assert.match(worker, /claim_token/);
 });
 
 
