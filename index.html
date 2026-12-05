@@ -4668,6 +4668,7 @@ for (const packet of bossPackets) {
 
         function closeModal() {
             activeModalId = null;
+            if (bossTimingTimer) { clearInterval(bossTimingTimer); bossTimingTimer = null; }
             const backdrop = document.getElementById("systemModalBackdrop");
             if (backdrop) backdrop.classList.add("hidden");
             if ("speechSynthesis" in window) window.speechSynthesis.cancel();
