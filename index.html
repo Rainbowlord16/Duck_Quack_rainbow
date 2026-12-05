@@ -834,6 +834,64 @@
         .dq-broadcast-ribbon { height:9px; background:linear-gradient(90deg,#8b5cf6,#ec4899,#f59e0b,#22c55e,#06b6d4); }
         body:not(.dq-light) .dq-broadcast-card { color:#f8fafc; background:linear-gradient(145deg,#18283f 0%,#20264b 58%,#3c2450 100%); border-color:rgba(255,255,255,.16); }
         body:not(.dq-light) .dq-broadcast-card a { background:linear-gradient(90deg,#fbbf24,#fb7185); color:#1e293b; }
+
+        /* LIGHT THEME v2: cover the HUD, stage shell, arena controls and all game surfaces */
+        body.dq-light { background:#eef3f9!important; color:#26364b!important; }
+        body.dq-light > header,
+        body.dq-light header.sticky { background:rgba(250,252,255,.97)!important; color:#26364b!important; border-color:#d6e0ec!important; box-shadow:0 5px 24px rgba(30,50,80,.08); }
+        body.dq-light header .bg-slate-900\\/90,
+        body.dq-light header .bg-slate-950\\/90,
+        body.dq-light header [class*="bg-slate-900"],
+        body.dq-light header [class*="bg-slate-950"] { background:#fff!important; }
+        body.dq-light header [class*="border-amber-"],
+        body.dq-light header [class*="border-cyan-"],
+        body.dq-light header [class*="border-emerald-"],
+        body.dq-light header [class*="border-orange-"],
+        body.dq-light header [class*="border-purple-"] { border-color:#d7e1ed!important; }
+        body.dq-light header .text-white,
+        body.dq-light header .text-slate-100,
+        body.dq-light header .text-slate-200,
+        body.dq-light header .text-slate-300,
+        body.dq-light header .text-slate-400 { color:#40536c!important; }
+        body.dq-light header #hudQuacks { color:#b77908!important; }
+        body.dq-light header #hudGems { color:#0786a0!important; }
+        body.dq-light header #hudRebirths { color:#07865e!important; }
+        body.dq-light header #hudFeathers { color:#c45d12!important; }
+        body.dq-light header #hudShards { color:#7951b5!important; }
+
+        body.dq-light #gameAppRoot .panel-card,
+        body.dq-light #gameAppRoot .panel-subcard { background:rgba(255,255,255,.97)!important; color:#26364b!important; border-color:#d5dfeb!important; box-shadow:0 12px 30px rgba(31,52,79,.09)!important; }
+        body.dq-light #duckStagePanel { background:linear-gradient(145deg,#ffffff 0%,#f5f9ff 100%)!important; border-color:#d2deeb!important; box-shadow:0 18px 42px rgba(35,57,86,.13)!important; }
+        body.dq-light #duckArenaBox { background:linear-gradient(180deg,#e8f5ff 0%,#e9e8ff 58%,#dcecff 100%)!important; border-color:#c5d8eb!important; }
+        body.dq-light #duckStagePanel .bg-slate-950,
+        body.dq-light #duckStagePanel .bg-slate-950\\/90,
+        body.dq-light #duckStagePanel .bg-slate-900,
+        body.dq-light #duckStagePanel .bg-slate-900\\/90 { background:#e9f0f8!important; }
+        body.dq-light #duckStagePanel .text-white,
+        body.dq-light #duckStagePanel .text-slate-100,
+        body.dq-light #duckStagePanel .text-slate-200,
+        body.dq-light #duckStagePanel .text-slate-300,
+        body.dq-light #duckStagePanel .text-slate-400 { color:#52647c!important; }
+        body.dq-light #duckStagePanel [class*="border-slate-"] { border-color:#cfdae7!important; }
+        body.dq-light #globalChatFeed { background:#f8fbff!important; border-color:#d4dfeb!important; }
+        body.dq-light #globalChatFeed [class*="bg-fuchsia-500"] { background:#f4eaff!important; border-color:#ddc5f7!important; color:#65358b!important; }
+        body.dq-light #gameAppRoot [class*="bg-slate-950"],
+        body.dq-light #gameAppRoot [class*="bg-slate-900"],
+        body.dq-light #gameAppRoot [class*="bg-slate-800"],
+        body.dq-light #gameAppRoot [class*="bg-gray-900"],
+        body.dq-light #gameAppRoot [class*="bg-gray-800"] { background-color:#fff!important; color:#26364b!important; }
+        body.dq-light #gameAppRoot [class*="text-white"],
+        body.dq-light #gameAppRoot [class*="text-slate-100"],
+        body.dq-light #gameAppRoot [class*="text-slate-200"],
+        body.dq-light #gameAppRoot [class*="text-slate-300"] { color:#33465f!important; }
+        body.dq-light #gameAppRoot [class*="text-slate-400"],
+        body.dq-light #gameAppRoot [class*="text-slate-500"] { color:#657891!important; }
+        body.dq-light #gameAppRoot input:not([type=checkbox]):not([type=range]),
+        body.dq-light #gameAppRoot select,
+        body.dq-light #gameAppRoot textarea { background:#fff!important; color:#26364b!important; border-color:#cbd8e6!important; }
+        body.dq-light #gameAppRoot .custom-scroll::-webkit-scrollbar-track { background:#e7edf5!important; }
+        body.dq-light #gameAppRoot .custom-scroll::-webkit-scrollbar-thumb { background:#b7c6d8!important; }
+
 </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
