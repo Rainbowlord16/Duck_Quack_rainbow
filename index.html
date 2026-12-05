@@ -892,6 +892,33 @@
         body.dq-light #gameAppRoot .custom-scroll::-webkit-scrollbar-track { background:#e7edf5!important; }
         body.dq-light #gameAppRoot .custom-scroll::-webkit-scrollbar-thumb { background:#b7c6d8!important; }
 
+
+        /* LIGHT THEME v3: catch opacity-suffixed Tailwind surfaces across the whole UI.
+           Keep the illustrated arena and full-screen dimmer layers untouched. */
+        body.dq-light :is(
+          [class~="bg-slate-950"],[class*="bg-slate-950/"],
+          [class~="bg-slate-900"],[class*="bg-slate-900/"],
+          [class~="bg-slate-800"],[class*="bg-slate-800/"],
+          [class~="bg-gray-900"],[class*="bg-gray-900/"],
+          [class~="bg-gray-800"],[class*="bg-gray-800/"]
+        ):not(#duckArenaBox):not(#duckArenaBox *):not(#globalEventBanner):not(#globalEventBanner *):not(#jumpscareOverlay):not(#jumpscareOverlay *) {
+          background-color:#fff!important;
+          color:#26364b!important;
+          border-color:#d7e1ed!important;
+        }
+        body.dq-light :is([class~="bg-slate-700"],[class*="bg-slate-700/"],[class~="bg-slate-600"],[class*="bg-slate-600/"]):not(#duckArenaBox):not(#duckArenaBox *) {
+          background-color:#eaf0f7!important;color:#33465f!important;border-color:#d7e1ed!important;
+        }
+        body.dq-light :is([class*="border-slate-800"],[class*="border-slate-700"],[class*="border-gray-800"]) { border-color:#d7e1ed!important; }
+        body.dq-light :is([class*="text-white"],[class*="text-slate-100"],[class*="text-slate-200"],[class*="text-slate-300"]):not(#duckArenaBox *):not(#jumpscareOverlay *) { color:#26364b!important; }
+        body.dq-light :is([class*="text-slate-400"],[class*="text-slate-500"]) { color:#667991!important; }
+        body.dq-light #globalChatFeed { background:#fff!important;border-color:#d7e1ed!important; }
+        body.dq-light #globalChatFeed .dq-chat-broadcast-line { color:#34465e!important; }
+        body.dq-light #globalChatFeed .dq-chat-broadcast-line a { color:#087eaa!important; }
+        body.dq-light .dq-chat-broadcast-line { display:block; padding:2px 0; margin:0 0 5px; border:0!important; border-radius:0!important; background:transparent!important; box-shadow:none!important; font-size:12px; line-height:1.45; font-weight:700; overflow-wrap:anywhere; }
+        .dq-chat-broadcast-line a { color:#67e8f9; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+        .dq-chat-broadcast-line a:hover { text-decoration-thickness:2px; }
+        body.dq-light #gameAppRoot .panel-card, body.dq-light #gameAppRoot .panel-subcard { background:#fff!important;color:#26364b!important;border-color:#d7e1ed!important; }
 </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
@@ -1937,7 +1964,7 @@
                 // Public chat fields cannot authenticate a creator identity.
                 const isCreator = false;
                 if (isSystem) {
-                    return `<div class="px-2 py-1 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/30 text-fuchsia-200 font-bold text-[11px]">⚡ ${escapeHtmlText(msg.text)}${msg.linkUrl ? ` <a href="${escapeHtmlText(msg.linkUrl)}" target="_blank" rel="noopener noreferrer" class="underline text-cyan-200">${escapeHtmlText(msg.linkLabel || "Open link")}</a>` : ""}</div>`;
+                    return `<div class="dq-chat-broadcast-line"><span aria-hidden="true">✦ </span>${escapeHtmlText(msg.text)}${msg.linkUrl ? ` <a href="${escapeHtmlText(msg.linkUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtmlText(msg.linkLabel || "Open link")} ↗</a>` : ""}</div>`;
                 }
                 return `<div class="leading-snug">
                     ${isCreator ? `<span class="px-1.5 py-0.5 rounded bg-gradient-to-r from-fuchsia-500 to-amber-400 text-slate-950 font-extrabold text-[9px] mr-1">CREATOR</span>` : ""}
@@ -3105,7 +3132,7 @@ for (const packet of bossPackets) {
             const clean = String(message || "").trim().slice(0, 1000);
             if (!clean) return;
             const safeUrl = /^https:\/\//i.test(String(linkUrl || "")) ? String(linkUrl).slice(0, 900) : "";
-            globalChatMessages.push({ id: "admin-broadcast-" + Date.now() + "-" + Math.random().toString(36).slice(2,8), sender: CREATOR_USERNAME, text: "[" + kind + "] " + clean, timestamp: Date.now(), isSystem: true, linkUrl: safeUrl, linkLabel: String(linkLabel || "Open link").slice(0,100) });
+            globalChatMessages.push({ id: "admin-broadcast-" + Date.now() + "-" + Math.random().toString(36).slice(2,8), sender: CREATOR_USERNAME, text: clean, timestamp: Date.now(), isSystem: true, linkUrl: safeUrl, linkLabel: String(linkLabel || "Open link").slice(0,100) });
             globalChatMessages = globalChatMessages.slice(-60);
             renderGlobalChat();
         }
