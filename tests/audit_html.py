@@ -131,7 +131,9 @@ assert "#duckArenaBox.is-expanded" in SOURCE
 assert 'document.body.classList.toggle("stage-focus-mode", !state.compactStage)' in SOURCE
 assert "body.stage-focus-mode #gameAppRoot > section { display: none" in SOURCE
 assert "body.stage-focus-mode #duckArenaBox" in SOURCE
-assert "function renderAdminWeatherEvent(kind, intensity = 100)" in SOURCE
+assert 'function renderAdminWeatherEvent(kind, intensity = 100, eventId = "")' in SOURCE
+assert 'requireEconomyApi("weather-collect"' in SOURCE
+assert "data-weather-drop" in SOURCE
 assert "RAIN_BREAD" in SOURCE and "RAIN_GEMS" in SOURCE
 assert "dq-admin-rain-item" in SOURCE and "dq-admin-storm-wash" in SOURCE
 assert "Liquid-surface system" in SOURCE
