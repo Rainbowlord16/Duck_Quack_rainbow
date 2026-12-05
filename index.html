@@ -725,6 +725,39 @@
         .panel-card button:hover .dq-system-icon{transform:translateY(-1.5px) scale(1.09) rotate(-3deg);filter:drop-shadow(0 2px 5px rgba(125,211,252,.28))}
         .panel-card button:active .dq-system-icon{transform:scale(.94)}
         @media(prefers-reduced-motion:reduce){.dq-system-icon{transition:none}}
+
+        /* Full-scene weather choreography for Creator-triggered and world weather. */
+        .dq-weather-aurora{position:absolute;inset:-15%;background:radial-gradient(ellipse at 18% 18%,rgba(34,211,238,.2),transparent 42%),radial-gradient(ellipse at 82% 22%,rgba(168,85,247,.22),transparent 45%);animation:dqWeatherAurora 5s ease-in-out infinite alternate;pointer-events:none}
+        .dq-weather-particle{position:absolute;top:-12vh;left:var(--wx-left);width:var(--wx-size);height:var(--wx-size);animation:dqWeatherFall var(--wx-duration) linear var(--wx-delay) infinite;filter:drop-shadow(0 5px 9px rgba(0,0,0,.45));will-change:transform}
+        .dq-weather-particle svg{display:block;width:100%;height:100%;overflow:visible}
+        .dq-weather-bread{filter:drop-shadow(0 0 9px rgba(251,191,36,.75))}
+        .dq-weather-meteor{filter:drop-shadow(0 0 12px rgba(34,211,238,.8))}
+        .dq-weather-cyber{filter:drop-shadow(0 0 10px rgba(34,211,238,.9))}
+        .dq-weather-void{filter:drop-shadow(0 0 12px rgba(192,132,252,.9))}
+        .dq-weather-star{filter:drop-shadow(0 0 10px rgba(250,204,21,.8))}
+        .dq-weather-cloudbank{position:absolute;inset:-12% -15% 48%;opacity:.48;background:radial-gradient(ellipse at 15% 70%,rgba(30,41,59,.96) 0 20%,transparent 48%),radial-gradient(ellipse at 52% 65%,rgba(51,65,85,.92) 0 25%,transparent 54%),radial-gradient(ellipse at 88% 72%,rgba(30,41,59,.95) 0 22%,transparent 50%);animation:dqWeatherClouds 9s ease-in-out infinite alternate}
+        .dq-weather-warm-clouds{opacity:.24;filter:sepia(.6)}
+        .dq-weather-lightning{position:absolute;inset:0;background:linear-gradient(115deg,transparent 45%,rgba(224,242,254,.85) 49%,transparent 52%);opacity:0;animation:dqWeatherLightning 5.5s steps(1,end) infinite}
+        .dq-weather-rainbow{position:absolute;left:50%;top:53%;width:min(110vw,1100px);height:min(76vw,720px);transform:translate(-50%,-35%);border-radius:50%;border:18px solid transparent;border-top-color:rgba(248,113,113,.24);box-shadow:inset 0 18px 0 -2px rgba(251,191,36,.18),0 -20px 0 -2px rgba(34,211,238,.2),0 -40px 0 -2px rgba(192,132,252,.2);filter:blur(2px);animation:dqWeatherRainbow 7s ease-in-out infinite alternate}
+        .dq-weather-cosmic-halo{position:absolute;left:50%;top:48%;width:min(62vw,560px);aspect-ratio:1;border-radius:50%;border:2px solid rgba(103,232,249,.38);box-shadow:0 0 30px rgba(34,211,238,.28),inset 0 0 45px rgba(129,140,248,.18);transform:translate(-50%,-50%);animation:dqWeatherHalo 12s linear infinite}
+        .dq-weather-comet-trails{position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 12%,rgba(103,232,249,.1) 12.1%,transparent 12.5% 24%);mask-image:linear-gradient(90deg,transparent,#000,transparent);animation:dqWeatherTrail 4s linear infinite}
+        .dq-weather-scanlines{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(34,211,238,.1) 0 1px,transparent 1px 7px);animation:dqWeatherScan 1.8s linear infinite}
+        .dq-weather-cyber-grid{position:absolute;inset:0;background:linear-gradient(rgba(34,211,238,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.13) 1px,transparent 1px);background-size:42px 42px;transform:perspective(280px) rotateX(58deg) scale(1.6);transform-origin:bottom;opacity:.42}
+        .dq-weather-void-rift{position:absolute;left:50%;top:48%;width:min(48vw,440px);aspect-ratio:1;transform:translate(-50%,-50%) rotate(-18deg);border:2px solid rgba(192,132,252,.6);border-radius:50%;box-shadow:0 0 42px rgba(147,51,234,.48),inset 0 0 45px rgba(56,189,248,.18);animation:dqWeatherHalo 9s linear infinite}
+        .dq-weather-void-rift i{position:absolute;inset:12%;border:2px dashed rgba(103,232,249,.55);border-radius:50%;transform:rotate(35deg) scaleX(.72)}
+        .dq-weather-void-rift i:nth-child(2){inset:25%;transform:rotate(-42deg) scaleX(.65);border-color:rgba(216,180,254,.8)}
+        .dq-weather-void-rift i:nth-child(3){inset:38%;background:radial-gradient(circle,#030014 35%,#7e22ce 68%,transparent 72%);border:0;box-shadow:0 0 40px #7e22ce}
+        .dq-weather-void-vignette{position:absolute;inset:0;background:radial-gradient(ellipse,transparent 25%,rgba(12,5,35,.35) 100%)}
+        .dq-weather-golden-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0,rgba(251,191,36,.22),transparent 70%);animation:dqWeatherAurora 3.5s ease-in-out infinite alternate}
+        @keyframes dqWeatherFall{from{transform:translate3d(0,-15vh,0) rotate(-25deg)}to{transform:translate3d(var(--wx-drift),115vh,0) rotate(340deg)}}
+        @keyframes dqWeatherAurora{from{opacity:.35;filter:hue-rotate(-12deg)}to{opacity:.9;filter:hue-rotate(18deg)}}
+        @keyframes dqWeatherClouds{from{transform:translateX(-3%) scale(1)}to{transform:translateX(4%) scale(1.06)}}
+        @keyframes dqWeatherLightning{0%,88%,92%,100%{opacity:0}89%,91%{opacity:.7}90%{opacity:.12}}
+        @keyframes dqWeatherRainbow{from{opacity:.35;filter:hue-rotate(-20deg)}to{opacity:.8;filter:hue-rotate(25deg)}}
+        @keyframes dqWeatherHalo{to{transform:translate(-50%,-50%) rotate(342deg)}}
+        @keyframes dqWeatherTrail{to{background-position:240px 240px}}
+        @keyframes dqWeatherScan{to{background-position:0 14px}}
+        @media(prefers-reduced-motion:reduce){.dq-weather-particle,.dq-weather-aurora,.dq-weather-cloudbank,.dq-weather-lightning,.dq-weather-rainbow,.dq-weather-cosmic-halo,.dq-weather-void-rift,.dq-weather-scanlines,.dq-weather-golden-glow{animation-duration:12s!important}}
 </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
@@ -2829,33 +2862,52 @@ for (const packet of bossPackets) {
             finally { adminEventPollInFlight = false; }
         }
 
+        let adminWeatherFxSequence = 0;
         function renderAdminWeatherEvent(kind, intensity = 100) {
             const layer = document.getElementById("adminFxOverlay");
             if (!layer) return;
-            const isBread = kind === "RAIN_BREAD";
-            const isGems = kind === "RAIN_GEMS";
-            const isMega = kind === "MEGA_STORM";
-            const symbol = isBread ? "🍞" : isGems ? "💎" : (isMega ? "⚡" : "🌈");
-            const count = Math.min(64, Math.max(24, Math.round(24 + intensity / 100)));
+            const token = String(++adminWeatherFxSequence);
+            const mode = String(kind || "").toUpperCase();
+            const isBread = mode === "RAIN_BREAD" || mode === "SET_WEATHER_BREAD";
+            const isGems = mode === "RAIN_GEMS" || mode === "SET_WEATHER_GEM";
+            const isCyber = mode === "SET_WEATHER_CYBER";
+            const isVoid = mode === "SET_WEATHER_VOID";
+            const isMega = mode === "MEGA_STORM";
+            const isStorm = mode === "RAINBOW_STORM" || isMega;
+            const count = Math.min(56, Math.max(22, Math.round(22 + intensity / 115)));
+            const particleArt = (i) => {
+                if (isBread) return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 17c0-6 5-10 12-10s12 4 12 10v12H8z" fill="#d97706" stroke="#fff0b0" stroke-width="1.8"/><path d="M11 17c0-4.5 3.7-7 9-7s9 2.5 9 7v9H11z" fill="#fbbf24"/><path d="M15 13q2-3 4 0m5 0q2-3 4 0" fill="none" stroke="#fff7cf" stroke-width="2" stroke-linecap="round"/><path d="M8 20h24" stroke="#92400e" stroke-opacity=".5" stroke-width="1.2"/></svg>';
+                if (isGems) return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 3 14 10-14 24L6 13z" fill="#0891b2" stroke="#cffafe" stroke-width="1.8"/><path d="m20 3 7 10-7 24-7-24z" fill="#67e8f9"/><path d="m6 13h28M13 13l7-10 7 10" fill="none" stroke="#ecfeff" stroke-width="1.5"/><path d="m13 13 7 24 7-24" fill="none" stroke="#0e7490" stroke-width="1.2"/></svg>';
+                if (isCyber) return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 34 11v18L20 37 6 29V11z" fill="#083344" stroke="#67e8f9" stroke-width="2"/><path d="M12 14h16M12 20h8m-8 6h16" stroke="#a5f3fc" stroke-width="2" stroke-linecap="round"/><circle cx="25" cy="20" r="2.5" fill="#22d3ee"/></svg>';
+                if (isVoid) return '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#09051d" stroke="#c084fc" stroke-width="2"/><circle cx="20" cy="20" r="9" fill="none" stroke="#67e8f9" stroke-width="2" stroke-dasharray="5 3"/><circle cx="20" cy="20" r="3" fill="#f5d0fe"/><path d="m8 9 3 2m18 18 3 2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
+                return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 2 4 12 12 6-12 5-4 13-5-13-12-5 12-6z" fill="#facc15" stroke="#fff7c2" stroke-width="1.8"/><path d="m20 9 2 8 8 3-8 3-2 8-3-8-7-3 7-3z" fill="#fff" fill-opacity=".45"/></svg>';
+            };
             const particles = Array.from({ length: count }, (_, i) => {
                 const left = (i * 37 + 11) % 100;
                 const delay = ((i * 13) % 38) / 10;
-                const duration = 2.5 + ((i * 7) % 24) / 10;
-                const size = 19 + ((i * 11) % 17);
-                return '<span class="dq-admin-rain-item" style="left:' + left + '%;animation-delay:-' + delay + 's;animation-duration:' + duration + 's;font-size:' + size + 'px">' + symbol + '</span>';
+                const duration = (isGems ? 3.2 : 2.5) + ((i * 7) % 24) / 10;
+                const size = 24 + ((i * 11) % 20);
+                const drift = ((i * 17) % 90) - 45;
+                return '<span class="dq-weather-particle ' + (isGems ? 'dq-weather-meteor' : isBread ? 'dq-weather-bread' : isCyber ? 'dq-weather-cyber' : isVoid ? 'dq-weather-void' : 'dq-weather-star') + '" style="--wx-left:' + left + '%;--wx-delay:-' + delay + 's;--wx-duration:' + duration + 's;--wx-size:' + size + 'px;--wx-drift:' + drift + 'px">' + particleArt(i) + '</span>';
             }).join("");
-            const storm = !isBread && !isGems;
+            let backdrop = '<div class="dq-weather-aurora"></div>';
+            if (isStorm) backdrop += '<div class="dq-weather-cloudbank"></div><div class="dq-weather-lightning"></div><div class="dq-weather-rainbow"></div>';
+            else if (isGems) backdrop += '<div class="dq-weather-cosmic-halo"></div><div class="dq-weather-comet-trails"></div>';
+            else if (isCyber) backdrop += '<div class="dq-weather-scanlines"></div><div class="dq-weather-cyber-grid"></div>';
+            else if (isVoid) backdrop += '<div class="dq-weather-void-rift"><i></i><i></i><i></i></div><div class="dq-weather-void-vignette"></div>';
+            else if (isBread) backdrop += '<div class="dq-weather-golden-glow"></div><div class="dq-weather-cloudbank dq-weather-warm-clouds"></div>';
+            layer.dataset.eventKind = mode;
+            layer.dataset.eventToken = token;
             layer.classList.remove("hidden");
-            layer.innerHTML = (storm
-                ? '<div class="dq-admin-storm-wash' + (isMega ? ' dq-admin-storm-mega' : '') + '"></div>'
-                : '<div class="dq-admin-rain-glow"></div>') + particles;
+            layer.innerHTML = backdrop + particles;
+            const duration = isStorm || isVoid ? 11000 : isCyber ? 10000 : 12000;
             window.setTimeout(() => {
-                if (layer.dataset.eventKind !== kind) return;
+                if (layer.dataset.eventToken !== token) return;
                 layer.classList.add("hidden");
                 layer.innerHTML = "";
                 delete layer.dataset.eventKind;
-            }, storm ? 9000 : 12000);
-            layer.dataset.eventKind = kind;
+                delete layer.dataset.eventToken;
+            }, duration);
         }
 
         function applyAdminAbuseEvent(evt, isVerifiedServerEvent = false) {
@@ -3063,15 +3115,19 @@ for (const packet of bossPackets) {
                 feverActive = true;
             } else if (type === "SET_WEATHER_BREAD") {
                 currentWeather = WEATHERS[1];
+                renderAdminWeatherEvent("SET_WEATHER_BREAD", intensity);
                 if (state.isAdminAuthenticated) broadcastSharedWorldWeather();
             } else if (type === "SET_WEATHER_GEM") {
                 currentWeather = WEATHERS[2];
+                renderAdminWeatherEvent("SET_WEATHER_GEM", intensity);
                 if (state.isAdminAuthenticated) broadcastSharedWorldWeather();
             } else if (type === "SET_WEATHER_CYBER") {
                 currentWeather = WEATHERS[3];
+                renderAdminWeatherEvent("SET_WEATHER_CYBER", intensity);
                 if (state.isAdminAuthenticated) broadcastSharedWorldWeather();
             } else if (type === "SET_WEATHER_VOID") {
                 currentWeather = WEATHERS[4];
+                renderAdminWeatherEvent("SET_WEATHER_VOID", intensity);
                 if (state.isAdminAuthenticated) broadcastSharedWorldWeather();
             }
 
