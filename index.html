@@ -770,18 +770,15 @@
         /* Generous, forgiving touch targets for moving weather loot. */
         .dq-weather-collectible{
             width:88px!important;height:88px!important;min-width:88px;min-height:88px;
-            padding:18px!important;border:1px solid rgba(255,255,255,.22)!important;
-            border-radius:999px!important;
-            background:radial-gradient(circle,rgba(15,23,42,.08) 36%,rgba(15,23,42,.22) 68%,rgba(255,255,255,.12) 70%,transparent 74%)!important;
-            box-shadow:0 0 0 2px rgba(255,255,255,.08),0 5px 18px rgba(0,0,0,.2);
+            padding:18px!important;border:0!important;border-radius:999px!important;
+            background:transparent!important;box-shadow:none!important;outline:0!important;
             pointer-events:auto!important;touch-action:manipulation;
         }
         .dq-weather-collectible svg{width:42px!important;height:42px!important;max-width:none;max-height:none}
-        .dq-weather-collectible:hover,.dq-weather-collectible:focus-visible{
-            filter:brightness(1.28) drop-shadow(0 0 16px rgba(255,255,255,.9));
-            background:radial-gradient(circle,rgba(15,23,42,.1) 34%,rgba(34,211,238,.22) 70%,rgba(255,255,255,.35) 72%,transparent 78%)!important;
+        .dq-weather-collectible:hover svg,.dq-weather-collectible:focus-visible svg{
+            filter:brightness(1.22) drop-shadow(0 0 12px rgba(255,255,255,.75));
         }
-        .dq-weather-collectible:active{filter:brightness(1.5);outline:3px solid rgba(255,255,255,.75)}
+        .dq-weather-collectible:active svg{filter:brightness(1.45)}
         .dq-weather-catch-label{font-size:9px;bottom:5px;opacity:.9;text-shadow:0 1px 5px #020617}
         @media(max-width:700px){.dq-weather-collectible{width:96px!important;height:96px!important;min-width:96px;min-height:96px;padding:20px!important}.dq-weather-collectible svg{width:46px!important;height:46px!important}}
 
