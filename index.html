@@ -4393,8 +4393,11 @@ for (const packet of bossPackets) {
                 title.textContent = "Fortune Prize Wheel";
                 body.innerHTML = `<div class="space-y-4 py-2"><div class="rounded-2xl border border-amber-300/20 bg-gradient-to-br from-amber-400/10 via-fuchsia-500/5 to-cyan-400/10 p-4 text-center"><div class="text-[10px] font-extrabold uppercase tracking-[.22em] text-amber-200">✦ Fortune engine ✦</div><div class="relative mx-auto mt-3 w-fit"><div class="absolute -top-3 left-1/2 z-10 -translate-x-1/2 text-3xl text-amber-200">▼</div><div class="rounded-full border-[5px] border-amber-200/70 bg-slate-950 p-1 shadow-[0_0_45px_rgba(251,191,36,.18)]">${buildSpinWheelSvgMarkup()}</div></div><p class="mt-3 text-[10px] text-slate-300">${state.isAdminAuthenticated ? "Creator showcase spin · no economy changes" : "100 Gems per spin · rewards verified by the game server"}</p></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${WHEEL_PRIZES.map((p,i) => `<div class="rounded-xl border border-white/10 bg-slate-950/45 p-2 text-center"><span class="block text-[9px] font-extrabold text-slate-300">PRIZE ${i+1}</span><span class="mt-1 block text-[10px] font-extrabold text-white">${escapeHtmlText(p.label)}</span></div>`).join("")}</div><button id="spinWheelButton" onclick="spinPrizeWheel()" ${isWheelSpinning ? "disabled" : ""} class="w-full rounded-xl bg-gradient-to-r from-amber-300 via-orange-400 to-pink-500 px-6 py-3 text-sm font-black text-slate-950 shadow-[0_12px_30px_-14px_rgba(251,191,36,.8)] disabled:cursor-wait disabled:opacity-55">${isWheelSpinning ? "SPINNING…" : state.isAdminAuthenticated ? "✦ CREATOR SHOWCASE SPIN" : "✦ SPIN THE WHEEL · 100 GEMS"}</button><p class="text-center text-[9px] text-slate-500">Each paid spin is one server-verified transaction. Reopening the modal cannot create extra rewards.</p></div>`;
             } else if (id === "arcade") {
-                title.textContent = "The Great Bakery Rush";
-                body.innerHTML = `<div class="space-y-4">
+                title.textContent = "Pondside Bakery Story";
+                const chapterIndex = bakeryChapterIndex();
+                const chapter = ARCADE_STORY[Math.min(chapterIndex, ARCADE_STORY.length-1)];
+                const storyMarkup = '<section class="rounded-2xl p-4 text-left" style="background:linear-gradient(135deg,#fff4d4,#ffe1b5 58%,#f5c58d);color:#633b19;border:1px solid #e9b96d"><div class="flex items-center justify-between gap-2"><span class="text-[10px] font-black uppercase tracking-[.18em]">' + (chapterIndex>=ARCADE_STORY.length?"CAMPAIGN COMPLETE":"CHAPTER "+(chapterIndex+1)+" · "+chapter.stamp) + '</span><span class="rounded-full px-2 py-1 text-[9px] font-black" style="background:#fff8e7">' + chapterIndex + '/' + ARCADE_STORY.length + ' chapters</span></div><h3 class="mt-2 text-xl font-black">' + (chapterIndex>=ARCADE_STORY.length?"The Pondside Bakery is yours!":chapter.title) + '</h3><p class="mt-1 text-xs leading-relaxed" style="color:#80552c">' + (chapterIndex>=ARCADE_STORY.length?"The duckling crew has a thriving bakery. Replay shifts for practice and the regular bakery payout.":chapter.story) + '</p><div class="mt-3 flex flex-wrap justify-between gap-2 text-[10px] font-bold"><span>Customer: ' + (chapterIndex>=ARCADE_STORY.length?"The whole pond":chapter.customer) + '</span><span>Goal: ' + (chapterIndex>=ARCADE_STORY.length?"Story complete":chapter.goal) + '</span></div><div class="mt-3 h-2 overflow-hidden rounded-full" style="background:#e7bd7d"><div class="h-full rounded-full" style="width:' + (chapterIndex/ARCADE_STORY.length*100) + '%;background:#9b5a21"></div></div></section>';
+                body.innerHTML = `<div class="space-y-4">${storyMarkup}
                     <section class="rounded-2xl p-4 text-left" style="background:linear-gradient(135deg,#fff1c2,#ffdca0 55%,#f7b96b);color:#633b19;border:1px solid #e9b96d">
                         <div class="flex items-center justify-between gap-2"><span class="text-[10px] font-black uppercase tracking-[.2em]">Pondside Bakery · Shift 01</span><span class="rounded-full px-2 py-1 text-[9px] font-black" style="background:#fff8e7">3 ORDERS</span></div>
                         <div class="mt-2 text-xl font-black">The breakfast rush is here!</div>
@@ -4414,11 +4417,11 @@ for (const packet of bossPackets) {
                             <button onclick="serveArcadeOrder('golden')" class="rounded-xl py-3 border border-orange-400/30 bg-orange-500/10 hover:bg-orange-500/20 text-xs font-extrabold"><svg viewBox="0 0 40 32" class="w-8 h-6 mx-auto" aria-hidden="true"><path d="M5 14Q5 5 20 5t15 9v12H5z" fill="#d9943d" stroke="#8b5426" stroke-width="1.6"/></svg>Golden</button>
                             <button onclick="serveArcadeOrder('twist')" class="rounded-xl py-3 border border-rose-400/30 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-extrabold"><svg viewBox="0 0 40 32" class="w-8 h-6 mx-auto" aria-hidden="true"><path d="M8 8q-5 7 3 16 5 5 9-3 4 8 9 3 8-9 3-16-4-5-9 3-4-8-9-3-3 3-6 0" fill="none" stroke="#c77b32" stroke-width="5" stroke-linecap="round"/></svg>Twist</button>
                         </div>
-                        <button id="arcadeShiftStart" onclick="startArcadeShift()" class="w-full rounded-xl py-3 bg-violet-500 hover:bg-violet-400 text-white text-xs font-black">START BAKERY SHIFT</button>
-                        <p class="text-[10px] text-center text-slate-500">Finish all 3 tickets to claim your server-verified bakery payout. Wrong orders reset the current ticket.</p>
+                        <button id="arcadeShiftStart" onclick="startArcadeShift()" class="w-full rounded-xl py-3 bg-violet-500 hover:bg-violet-400 text-white text-xs font-black">${chapterIndex>=ARCADE_STORY.length?"REPLAY BAKERY SHIFT":"START CHAPTER SHIFT"}</button>
+                        <p class="text-[10px] text-center text-slate-500">Complete the three-ticket story challenge to stamp the chapter. Bakery pay is server-verified; story progress is saved on this device.</p>
                     </section>
                 </div>`; 
-                arcadeShift = { active:false, step:0, orders:["butter","golden","twist"] };
+                arcadeShift = { active:false, step:0, orders:chapter.orders.slice() };
             } else if (id === "mastery") {
                 title.innerHTML = gameIconSvg("star") + " Mastery Milestones & Simulator Guide";
                 const cards = [
@@ -4713,40 +4716,53 @@ for (const packet of bossPackets) {
             } catch (error) { showToast(error.message || "Excavation could not be verified.", "error"); }
         }
 
-let arcadeShift = { active:false, step:0, orders:["butter","golden","twist"] };
+const ARCADE_STORY_KEY = "dq_bakery_story_chapter_v1";
+        const ARCADE_STORY = [
+            { title:"The Missing Morning Loaf", customer:"Mabel the Mallard", story:"The bakery oven is warm, but the breakfast counter is empty. Help Mabel fill the first display before the pond market opens.", goal:"Stock the breakfast display", stamp:"FIRST CRUMB", orders:["butter","golden","twist"] },
+            { title:"The Picnic on Lily-Pad Lane", customer:"Pip & Puddle", story:"Two ducklings are packing a picnic. They need a golden loaf, a cinnamon twist, then buttery pastries before the boats depart.", goal:"Pack the picnic basket", stamp:"PICNIC PRO", orders:["golden","twist","butter"] },
+            { title:"The Great Bread Boat Race", customer:"Captain Quill", story:"The racers are hungry and the starting bell is close. Keep the orders flowing in the exact sequence on the ticket board.", goal:"Fuel the racing crew", stamp:"RACE DAY", orders:["twist","butter","golden"] },
+            { title:"The Moonlight Bakery Festival", customer:"Mayor Waddles", story:"Lanterns are glowing across the pond. Prepare the festival favourites and earn your place as the bakery's newest master baker.", goal:"Serve the festival finale", stamp:"MASTER BAKER", orders:["golden","butter","twist"] }
+        ];
+        function bakeryChapterIndex() {
+            try { const n=Number(localStorage.getItem(ARCADE_STORY_KEY)||0); return Number.isInteger(n)?Math.max(0,Math.min(ARCADE_STORY.length,n)):0; } catch { return 0; }
+        }
+        let arcadeShift = { active:false, step:0, orders:["butter","golden","twist"] };
         function startArcadeShift() {
-            arcadeShift = { active:true, step:0, orders:["butter","golden","twist"] };
+            const chapter=ARCADE_STORY[Math.min(bakeryChapterIndex(),ARCADE_STORY.length-1)];
+            arcadeShift = { active:true, step:0, orders:chapter.orders.slice() };
+            const names={butter:"Butter Croissants",golden:"Golden Loaf",twist:"Cinnamon Twist"};
             const prompt=document.getElementById("arcadeShiftPrompt");
             const start=document.getElementById("arcadeShiftStart");
-            if(prompt)prompt.textContent="Ticket 1: serve Butter Croissants!";
+            if(prompt)prompt.textContent="Ticket 1: serve "+names[arcadeShift.orders[0]]+".";
             if(start){start.textContent="SHIFT IN PROGRESS";start.disabled=true;start.classList.add("opacity-60");}
             const progress=document.getElementById("arcadeShiftProgress"),count=document.getElementById("arcadeShiftCount");
             if(progress)progress.style.width="0%";if(count)count.textContent="0/3";
         }
         async function serveArcadeOrder(choice) {
-            if(!arcadeShift.active){showToast("Start your bakery shift first!","info");return;}
+            if(!arcadeShift.active){showToast("Start the bakery story shift first!","info");return;}
             const expected=arcadeShift.orders[arcadeShift.step];
             const names={butter:"Butter Croissants",golden:"Golden Loaf",twist:"Cinnamon Twist"};
             const prompt=document.getElementById("arcadeShiftPrompt");
-            if(choice!==expected){if(prompt)prompt.textContent="That isn't the ticket! Try "+names[expected]+".";showToast("Wrong loaf! Check the order ticket.","error");return;}
+            if(choice!==expected){if(prompt)prompt.textContent="Wrong ticket! The customer is waiting for "+names[expected]+".";showToast("Check the order ticket and try again.","error");return;}
             arcadeShift.step++;
             const progress=document.getElementById("arcadeShiftProgress"),count=document.getElementById("arcadeShiftCount");
             if(progress)progress.style.width=(arcadeShift.step/3*100)+"%";if(count)count.textContent=arcadeShift.step+"/3";
-            if(arcadeShift.step<3){if(prompt)prompt.textContent="Fresh ticket! Serve "+names[arcadeShift.orders[arcadeShift.step]]+" next.";return;}
+            if(arcadeShift.step<3){if(prompt)prompt.textContent="Ticket "+(arcadeShift.step+1)+": now serve "+names[arcadeShift.orders[arcadeShift.step]]+".";return;}
             arcadeShift.active=false;
-            if(prompt)prompt.textContent="All orders served! Your bakery shift is complete.";
+            if(prompt)prompt.textContent="Perfect service! Your story chapter is ready to be stamped.";
             const start=document.getElementById("arcadeShiftStart");
-            if(start){start.textContent="CLAIM SHIFT PAY";start.disabled=false;start.classList.remove("opacity-60");start.onclick=()=>claimArcadeBread();}
-            showToast("Bakery rush completed! Your shift pay is ready.","success");
+            if(start){start.textContent="STAMP CHAPTER & COLLECT PAY";start.disabled=false;start.onclick=()=>claimArcadeBread();}
+            showToast("Three perfect orders! Chapter complete.","success");
         }
-
         async function claimArcadeBread() {
             try {
                 const result = await requireEconomyApi("arcade-bread", {});
                 applyAuthoritativeEconomy(result);
+                try { localStorage.setItem(ARCADE_STORY_KEY,String(Math.min(ARCADE_STORY.length,bakeryChapterIndex()+1))); } catch {}
                 saveGame(); renderAll();
-                showToast(result.message || "Golden Loaf reward claimed!", "success");
-            } catch (error) { showToast(error.message || "Arcade reward could not be verified.", "error"); }
+                showToast(result.message || "Bakery shift payout verified!", "success");
+                openModal("arcade");
+            } catch (error) { showToast(error.message || "Arcade shift could not be verified.", "error"); }
         }
 
         let toastTimer = null;
