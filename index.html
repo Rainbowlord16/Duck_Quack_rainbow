@@ -1781,6 +1781,20 @@
             while (idSet.size > limit) idSet.delete(idSet.values().next().value);
         }
         let coopBossState = { stage: 0, hp: 5000, maxHp: 5000, lastAttacker: "", updatedAt: 0 };
+        let bossTimingValue = 0;
+        let bossTimingDirection = 1;
+        let bossTimingTimer = null;
+        function startBossTimingMeter() {
+            if(bossTimingTimer)clearInterval(bossTimingTimer);
+            bossTimingValue=0; bossTimingDirection=1;
+            bossTimingTimer=setInterval(()=>{
+                bossTimingValue+=bossTimingDirection*2.2;
+                if(bossTimingValue>=100){bossTimingValue=100;bossTimingDirection=-1;}
+                if(bossTimingValue<=0){bossTimingValue=0;bossTimingDirection=1;}
+                const needle=document.getElementById("bossTimingNeedle");
+                if(needle)needle.style.left=bossTimingValue+"%";
+            },24);
+        }
         let lastBossDefeatEventId = "";
         let lastWorldSyncTs = 0;
 
@@ -2182,7 +2196,9 @@ for (const packet of bossPackets) {
         }
 
         function attackCoopBoss() {
-            const dmg = Math.max(100, getClickPower() * 3);
+            const perfectStrike = bossTimingValue >= 43 && bossTimingValue <= 57;
+            const dmg = Math.max(100, Math.floor(getClickPower() * 3 * (perfectStrike ? 4 : 1)));
+            showToast(perfectStrike ? "PERFECT STRIKE! 4x damage!" : "Strike landed. Time the marker in the cyan zone for 4x damage.", perfectStrike ? "success" : "info");
             let nextHp = coopBossState.hp - dmg;
             let nextStage = coopBossState.stage;
             let nextMaxHp = coopBossState.maxHp;
@@ -4397,10 +4413,16 @@ for (const packet of bossPackets) {
                         <div class="h-full bg-gradient-to-r from-rose-500 to-amber-500 transition-all" style="width:${pct}%"></div>
                     </div>
                     <div class="font-display font-extrabold text-sm text-white">${formatNum(coopBossState.hp)} / ${formatNum(coopBossState.maxHp)} HP</div>
-                    <button onclick="attackCoopBoss()" class="px-6 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs shadow-lg">
-                        Strike Co-Op Boss (${formatNum(getClickPower() * 3)} DMG)
+                    <div class="space-y-2 text-left">
+                        <div class="flex justify-between text-[9px] font-black uppercase tracking-wider text-slate-400"><span>Strike timing</span><span class="text-cyan-300">4x in the centre</span></div>
+                        <div class="relative h-4 overflow-hidden rounded-full border border-slate-600" style="background:linear-gradient(90deg,#7f1d1d 0%,#7f1d1d 43%,#0891b2 43%,#0891b2 57%,#7f1d1d 57%,#7f1d1d 100%)"><div id="bossTimingNeedle" class="absolute top-0 h-full w-1 rounded-full bg-white shadow-[0_0_8px_white]" style="left:0%;transform:translateX(-50%)"></div></div>
+                        <p class="text-center text-[10px] text-slate-400">Tap Strike when the moving marker crosses the bright centre.</p>
+                    </div>
+                    <button onclick="attackCoopBoss()" class="w-full px-6 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs shadow-lg">
+                        STRIKE · ${formatNum(getClickPower() * 3)} DMG BASE
                     </button>
                 </div>`;
+                startBossTimingMeter();
             } else if (id === "wheel") {
                 title.textContent = "Fortune Prize Wheel";
                 body.innerHTML = `<div class="space-y-4 py-2"><div class="rounded-2xl border border-amber-300/20 bg-gradient-to-br from-amber-400/10 via-fuchsia-500/5 to-cyan-400/10 p-4 text-center"><div class="text-[10px] font-extrabold uppercase tracking-[.22em] text-amber-200">✦ Fortune engine ✦</div><div class="relative mx-auto mt-3 w-fit"><div class="absolute -top-3 left-1/2 z-10 -translate-x-1/2 text-3xl text-amber-200">▼</div><div class="rounded-full border-[5px] border-amber-200/70 bg-slate-950 p-1 shadow-[0_0_45px_rgba(251,191,36,.18)]">${buildSpinWheelSvgMarkup()}</div></div><p class="mt-3 text-[10px] text-slate-300">${state.isAdminAuthenticated ? "Creator showcase spin · no economy changes" : "100 Gems per spin · rewards verified by the game server"}</p></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${WHEEL_PRIZES.map((p,i) => `<div class="rounded-xl border border-white/10 bg-slate-950/45 p-2 text-center"><span class="block text-[9px] font-extrabold text-slate-300">PRIZE ${i+1}</span><span class="mt-1 block text-[10px] font-extrabold text-white">${escapeHtmlText(p.label)}</span></div>`).join("")}</div><button id="spinWheelButton" onclick="spinPrizeWheel()" ${isWheelSpinning ? "disabled" : ""} class="w-full rounded-xl bg-gradient-to-r from-amber-300 via-orange-400 to-pink-500 px-6 py-3 text-sm font-black text-slate-950 shadow-[0_12px_30px_-14px_rgba(251,191,36,.8)] disabled:cursor-wait disabled:opacity-55">${isWheelSpinning ? "SPINNING…" : state.isAdminAuthenticated ? "✦ CREATOR SHOWCASE SPIN" : "✦ SPIN THE WHEEL · 100 GEMS"}</button><p class="text-center text-[9px] text-slate-500">Each paid spin is one server-verified transaction. Reopening the modal cannot create extra rewards.</p></div>`;
