@@ -109,10 +109,23 @@ async function gameEconomyApi(req,env,id){
  const body=await readJson(req,2048).catch(()=>null);
  const action=String(body?.action||"");
  const requestId=String(body?.requestId||"");
- const allowed=new Set(["hatch-egg","redeem-promo","arcade-bread","spin-wheel","select-world","buy-skin","buy-hat","buy-visor","equip-pet","upgrade-skill","brew-potion","excavate"]);
+ const allowed=new Set(["hatch-egg","redeem-promo","arcade-bread","spin-wheel","select-world","buy-skin","buy-hat","buy-visor","equip-pet","upgrade-skill","brew-potion","excavate","weather-collect"]);
  if(!allowed.has(action))return reply({error:"Unknown economy action."},400);
  if(!/^[A-Za-z0-9_-]{16,80}$/.test(requestId))return reply({error:"A valid transaction request ID is required."},400);
  const creator=await isCreatorPlayer(env,id);
+ if(action==="weather-collect"){
+  const eventId=String(body.eventId||""),dropId=Number(body.dropId);
+  if(!/^[A-Za-z0-9_-]{12,64}$/.test(eventId)||!Number.isInteger(dropId)||dropId<0||dropId>55)return reply({error:"Invalid weather collectible."},400);
+  if(creator)return reply({game:creatorGame(),weatherReward:{resource:"showcase",amount:0,message:"Creator showcase collectible captured!"}});
+  if(!await limit(env,"weather-collect:"+id,6,10))return reply({error:"Weather collection cooldown. Catch the next drops!"},429);
+  const now=Math.floor(Date.now()/1000);
+  const event=await env.DB.prepare("SELECT event_id,type,target_player_id,created_at FROM admin_events WHERE event_id=? AND type IN ('SET_WEATHER_BREAD','SET_WEATHER_GEM','SET_WEATHER_CYBER','SET_WEATHER_VOID','RAIN_BREAD','RAIN_GEMS','RAINBOW_STORM','MEGA_STORM') AND created_at>=? AND (target_player_id IS NULL OR target_player_id=?)").bind(eventId,now-60,id).first();
+  if(!event)return reply({error:"That weather event has ended. Catch a fresh drop!"},409);
+  const claimed=await env.DB.prepare("SELECT COUNT(*) AS total FROM weather_event_claims WHERE event_id=? AND player_id=?").bind(eventId,id).first();
+  if(Number(claimed?.total||0)>=8)return reply({error:"You've collected all 8 drops from this event!"},409);
+  const priorClaim=await env.DB.prepare("SELECT 1 AS found FROM weather_event_claims WHERE event_id=? AND player_id=? AND drop_id=?").bind(eventId,id,dropId).first();
+  if(priorClaim)return reply({error:"You already collected that drop."},409);
+ }
  if(creator){
   const game=creatorGame(),outcome={};
   if(action==="redeem-promo"){
@@ -218,19 +231,34 @@ async function gameEconomyApi(req,env,id){
  }else if(action==="excavate"){
   requireFunds("gems",150,"Gems");
   if(!error){const relics=1+randomInt(3),shards=5+randomInt(12);next.relics=safeInt(next.relics+relics);next.shards=safeInt(next.shards+shards);next.digsDone++;outcome.relicGain=relics;outcome.shardGain=shards;outcome.message="Excavated +"+relics+" Relics and +"+shards+" Void Shards!";}
+ }else if(action==="weather-collect"){
+  const eventId=String(body.eventId),dropId=Number(body.dropId);
+  const event=await env.DB.prepare("SELECT type FROM admin_events WHERE event_id=? AND created_at>=? AND (target_player_id IS NULL OR target_player_id=?)").bind(eventId,Math.floor(Date.now()/1000)-60,id).first();
+  if(!event)return reply({error:"That weather event has ended."},409);
+  const type=String(event.type||"");
+  let resource="",amount=0,field="";
+  if(type==="SET_WEATHER_BREAD"||type==="RAIN_BREAD"){resource="quacks";field="quacks";amount=500+randomInt(2501);}
+  else if(type==="SET_WEATHER_GEM"||type==="RAIN_GEMS"){resource="gems";field="gems";amount=1+randomInt(4);}
+  else if(type==="SET_WEATHER_CYBER"){resource="feathers";field="feathers";amount=1+randomInt(3);}
+  else if(type==="SET_WEATHER_VOID"){resource="shards";field="shards";amount=1+randomInt(3);}
+  else if(type==="RAINBOW_STORM"||type==="MEGA_STORM"){resource="relics";field="relics";amount=1+randomInt(type==="MEGA_STORM"?3:2);}
+  else return reply({error:"This event has no collectible drops."},409);
+  next[field]=safeInt(Number(next[field]||0)+amount);
+  outcome.weatherReward={resource,amount,message:"Collected "+amount+" "+(resource==="quacks"?"Quacks":resource.charAt(0).toUpperCase()+resource.slice(1))+"!"};
  }
  if(error)return reply({error},409);
  next.quacks=safeInt(next.quacks);next.lifetimeQuacks=safeInt(next.lifetimeQuacks);
  const now=Math.floor(Date.now()/1000),version=Number(game.version)||0;
- const insert=env.DB.prepare("INSERT INTO game_transactions(request_id,player_id,action,outcome_json,created_at,applied) SELECT ?,?,?,?, ?,0 WHERE EXISTS(SELECT 1 FROM player_game_state WHERE player_id=? AND version=?) AND NOT EXISTS(SELECT 1 FROM game_transactions WHERE request_id=?)")
-  .bind(requestId,id,action,JSON.stringify(outcome),now,id,version,requestId);
+ const weatherClaim=action==="weather-collect"?env.DB.prepare("INSERT OR IGNORE INTO weather_event_claims(event_id,player_id,drop_id,claim_token,created_at) VALUES(?,?,?,?,?)").bind(String(body.eventId),id,Number(body.dropId),requestId,now):null;
+ const insert=env.DB.prepare("INSERT INTO game_transactions(request_id,player_id,action,outcome_json,created_at,applied) SELECT ?,?,?,?, ?,0 WHERE EXISTS(SELECT 1 FROM player_game_state WHERE player_id=? AND version=?) AND NOT EXISTS(SELECT 1 FROM game_transactions WHERE request_id=?)"+(action==="weather-collect"?" AND EXISTS(SELECT 1 FROM weather_event_claims WHERE event_id=? AND player_id=? AND drop_id=? AND claim_token=?)":""))
+  .bind(...(action==="weather-collect"?[requestId,id,action,JSON.stringify(outcome),now,id,version,requestId,String(body.eventId),id,Number(body.dropId),requestId]:[requestId,id,action,JSON.stringify(outcome),now,id,version,requestId]));
  const update=env.DB.prepare("UPDATE player_game_state SET quacks=?,lifetime_quacks=?,rebirths=?,upgrades_json=?,gems=?,feathers=?,shards=?,relics=?,skill_points=?,void_ascensions=?,eggs_hatched=?,digs_done=?,skills_json=?,potions_json=?,pets_json=?,equipped_pet_ids_json=?,unlocked_worlds_json=?,unlocked_skins_json=?,unlocked_hats_json=?,unlocked_visors_json=?,redeemed_codes_json=?,current_world=?,skin=?,hat=?,visor=?,arcade_claimed_at=?,version=version+1,updated_at=? WHERE player_id=? AND version=? AND EXISTS(SELECT 1 FROM game_transactions WHERE request_id=? AND applied=0)")
   .bind(next.quacks,next.lifetimeQuacks,next.rebirths,JSON.stringify(next.upgrades),next.gems,next.feathers,next.shards,next.relics,next.skillPoints,next.voidAscensions,next.eggsHatched,next.digsDone,JSON.stringify(next.skills),JSON.stringify(next.potions),JSON.stringify(next.pets),JSON.stringify(next.equippedPetIds),JSON.stringify(next.unlockedWorlds),JSON.stringify(next.unlockedSkins),JSON.stringify(next.unlockedHats),JSON.stringify(next.unlockedVisors),JSON.stringify(next.redeemedCodes),next.currentWorld,next.skin,next.hat,next.visor,next.arcadeClaimedAt||0,now,id,version,requestId);
  const leaderboard=env.DB.prepare("UPDATE leaderboard SET lifetime_quacks=(SELECT lifetime_quacks FROM player_game_state WHERE player_id=?),rebirths=(SELECT rebirths FROM player_game_state WHERE player_id=?),updated_at=? WHERE player_id=?").bind(id,id,now,id);
  const mark=env.DB.prepare("UPDATE game_transactions SET applied=1 WHERE request_id=? AND player_id=? AND applied=0 AND EXISTS(SELECT 1 FROM player_game_state WHERE player_id=? AND version=?)").bind(requestId,id,id,version+1);
  const cleanup=env.DB.prepare("DELETE FROM game_transactions WHERE request_id=? AND player_id=? AND applied=0").bind(requestId,id);
  const prune=env.DB.prepare("DELETE FROM game_transactions WHERE created_at<?").bind(now-7776000);
- await env.DB.batch([insert,update,leaderboard,mark,cleanup,prune]);
+ await env.DB.batch([...(weatherClaim?[weatherClaim]:[]),insert,update,leaderboard,mark,cleanup,prune]);
  const saved=await env.DB.prepare("SELECT action,outcome_json,applied FROM game_transactions WHERE request_id=? AND player_id=?").bind(requestId,id).first();
  if(!saved?.applied)return reply({error:"Game state changed during this action. Please retry."},409);
  const fresh=await loadGame(env,id);
