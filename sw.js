@@ -1,7 +1,7 @@
 /* Duck Quack Simulator service worker.
    Cache only the app shell. Never cache player/API responses or game transactions. */
 const CACHE_NAME = "duck-quack-shell-v1";
-const APP_SHELL = ["./", "./index.html", "./duck-app-icon.svg"];
+const APP_SHELL = ["./", "./index.html", "./duck-app-icon.svg", "./pwa-register.js", "./backend/recovery-bridge.js", "./backend/client.js"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
