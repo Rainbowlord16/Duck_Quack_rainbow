@@ -1204,6 +1204,7 @@
                         <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22c4.4 0 8-3.6 8-8 0-5.5-4.5-12-8-12S4 8.5 4 14c0 4.4 3.6 8 8 8z"/></svg>
                         <span id="autoHatchLabel">Auto-Hatch: OFF</span>
                     </button>
+                    <button onclick="openModal('automation')" class="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-bold text-amber-200">⚙ Automation Lab</button>
                     <button onclick="toggleSound()" id="soundToggleBtn" class="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-bold text-cyan-300 flex items-center gap-1.5 transition">
                         <span id="soundIcon" class="flex items-center"></span>
                         <span id="soundLabel">Audio: ON</span>
@@ -3830,8 +3831,18 @@ for (const packet of bossPackets) {
             saveGame();
         }
 
+        const AUTOMATION_PREF_KEY="dqAutomationPrefsV1";
+        function loadAutomationPrefs(){const d={tapMs:1500,hatchTier:"basic",hatchMs:15000};try{const p=JSON.parse(localStorage.getItem(AUTOMATION_PREF_KEY)||"{}");return {tapMs:[1000,1500,2000,3000,5000].includes(Number(p.tapMs))?Number(p.tapMs):d.tapMs,hatchTier:EGG_TIERS.some(x=>x.id===p.hatchTier)?p.hatchTier:d.hatchTier,hatchMs:[15000,30000,45000,60000].includes(Number(p.hatchMs))?Number(p.hatchMs):d.hatchMs};}catch(e){return d;}}
+        let automationPrefs=loadAutomationPrefs(),lastAutoTapAt=Date.now(),lastAutoHatchAt=Date.now(),autoHatchBusy=false;
+        function saveAutomationPrefs(){try{localStorage.setItem(AUTOMATION_PREF_KEY,JSON.stringify(automationPrefs));}catch(e){}}
+        function setAutomationPref(k,v){if(k==="tapMs"&&[1000,1500,2000,3000,5000].includes(Number(v)))automationPrefs.tapMs=Number(v);if(k==="hatchMs"&&[15000,30000,45000,60000].includes(Number(v)))automationPrefs.hatchMs=Number(v);if(k==="hatchTier"&&EGG_TIERS.some(x=>x.id===v))automationPrefs.hatchTier=v;saveAutomationPrefs();renderAutomationControls();}
+        function automationCanAfford(t){return t.currency==="gems"?Number(state.gems)>=t.cost:Number(state.quacks)>=t.cost;}
+        function runAutomationPulse(){const now=Date.now();if(state.autoTap&&serverIdentityReady&&now-lastAutoTapAt>=automationPrefs.tapMs){lastAutoTapAt=now;performDuckQuack(false);}const tier=EGG_TIERS.find(x=>x.id===automationPrefs.hatchTier);if(state.autoHatch&&tier&&automationCanAfford(tier)&&serverIdentityReady&&!autoHatchBusy&&now-lastAutoHatchAt>=automationPrefs.hatchMs){lastAutoHatchAt=now;autoHatchBusy=true;hatchEgg(tier.id,true).finally(()=>autoHatchBusy=false);}}
+        function buildAutomationMarkup(){const tap=[1000,1500,2000,3000,5000].map(v=>'<option value="'+v+'" '+(automationPrefs.tapMs===v?"selected":"")+'>'+(1000/v).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+' clicks / sec</option>').join("");const hatch=[15000,30000,45000,60000].map(v=>'<option value="'+v+'" '+(automationPrefs.hatchMs===v?"selected":"")+'>'+(v/1000)+' seconds</option>').join("");const tiers=EGG_TIERS.map(t=>'<option value="'+t.id+'" '+(automationPrefs.hatchTier===t.id?"selected":"")+'>'+t.name+' · '+formatNum(t.cost)+' '+(t.currency==="gems"?"Gems":"Quacks")+'</option>').join("");return '<div class="space-y-4"><section class="panel-subcard rounded-2xl p-4 space-y-3"><div class="font-extrabold">⚡ Auto-Quack</div><p class="text-xs text-slate-400">Normal server-verified clicks at a pace you choose.</p><label class="flex justify-between rounded-xl bg-slate-950/40 p-3 text-xs font-bold">Auto-Quack<input type="checkbox" '+(state.autoTap?"checked":"")+' onchange="state.autoTap=this.checked;lastAutoTapAt=Date.now();saveGame();renderHud()"></label><label class="block text-xs font-bold">Click pace<select class="mt-1 w-full rounded-xl bg-slate-950 p-3" onchange="setAutomationPref(\'tapMs\',this.value)">'+tap+'</select></label></section><section class="panel-subcard rounded-2xl p-4 space-y-3"><div class="font-extrabold">🥚 Auto-Hatch</div><p class="text-xs text-slate-400">Only hatches when you can afford the chosen egg. Every hatch is verified by the game server.</p><label class="flex justify-between rounded-xl bg-slate-950/40 p-3 text-xs font-bold">Auto-Hatch<input type="checkbox" '+(state.autoHatch?"checked":"")+' onchange="state.autoHatch=this.checked;lastAutoHatchAt=Date.now();saveGame();renderHud()"></label><label class="block text-xs font-bold">Egg type<select class="mt-1 w-full rounded-xl bg-slate-950 p-3" onchange="setAutomationPref(\'hatchTier\',this.value)">'+tiers+'</select></label><label class="block text-xs font-bold">Hatch interval<select class="mt-1 w-full rounded-xl bg-slate-950 p-3" onchange="setAutomationPref(\'hatchMs\',this.value)">'+hatch+'</select></label></section><p class="text-[10px] text-slate-500">Runs only while this tab is open. No price, cooldown, inventory or server checks are bypassed. Settings stay on this device.</p></div>';}
+        function renderAutomationControls(){const host=document.getElementById("automationLabBody");if(host)host.innerHTML=buildAutomationMarkup();}
         function toggleAutoTap() {
             state.autoTap = !state.autoTap;
+            lastAutoTapAt=Date.now();
             saveGame();
             renderHud();
         }
@@ -4528,6 +4539,9 @@ for (const packet of bossPackets) {
                 }
                 body.innerHTML = `<div class="panel-subcard rounded-xl p-5 text-center text-sm text-slate-300">Loading trusted player roster and gift ledger…</div>`;
                 renderCreatorGiftConsole();
+            } else if (id === "automation") {
+                title.textContent = "Automation Lab";
+                body.innerHTML = '<div id="automationLabBody">'+buildAutomationMarkup()+'</div>';
             } else if (id === "choir") {
                 title.textContent = "12-Duck Rainbow Quack Choir";
                 body.innerHTML = `<div class="space-y-4">
@@ -4987,6 +5001,7 @@ const ARCADE_STORY_KEY = "dq_bakery_story_chapter_v1";
             renderLeaderboardUI();
         });
         connectGlobalMqttSync();
+        setInterval(runAutomationPulse,250);
         pullHttpCloudRosterAndEvents();
         window.syncLeaderboardScore(true);
 
@@ -4994,8 +5009,7 @@ const ARCADE_STORY_KEY = "dq_bakery_story_chapter_v1";
             // Passive income is accrued by the Worker when authoritative game state is refreshed.
 
             // Auto-Tap & Auto-Hatch
-            if (state.autoTap) performDuckQuack(false);
-            if (state.autoHatch && state.quacks >= 100) hatchEgg("basic");
+            runAutomationPulse();
 
             // Fever & Potions decay
             if (feverActive) {
