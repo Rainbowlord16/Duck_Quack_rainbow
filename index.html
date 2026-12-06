@@ -2048,7 +2048,7 @@
             }
 
             if (!window.DuckQuackApi || !serverIdentityReady) {
-                showToast("Your player identity is still connecting. Please try again in a moment.", "error");
+                showToast("Your player profile is still loading. Please try again in a moment.", "error");
                 return;
             }
             try {
@@ -2632,7 +2632,7 @@ for (const packet of bossPackets) {
 
         async function performDuckQuack(isManual = true) {
             if (!window.DuckQuackApi || !serverIdentityReady) {
-                if (isManual) showToast("Secure game connection required. No Quacks were added.", "error");
+                if (isManual) showToast("The game is still connecting. Check your internet and try again in a moment. No Quacks were added.", "error");
                 return;
             }
             try {
@@ -2937,7 +2937,7 @@ for (const packet of bossPackets) {
                     } catch (error) { showToast(error.message, "error"); }
                     finally { isWheelSpinning = false; if (activeModalId === "wheel") openModal("wheel"); }
                 }, 3250);
-            } catch (error) { isWheelSpinning = false; if (activeModalId === "wheel") openModal("wheel"); showToast(error.message || "Wheel spin could not be verified.", "error"); }
+            } catch (error) { isWheelSpinning = false; if (activeModalId === "wheel") openModal("wheel"); showToast(error.message || "We couldn't confirm the spin yet. Check your rewards before trying again.", "error"); }
         }
 
         /* =========================================================================
@@ -3042,7 +3042,7 @@ for (const packet of bossPackets) {
                     if (!String(cmdType).toUpperCase().startsWith("BROADCAST_")) appendLocalChatMessage("ADMIN ABUSE", event.message, true);
                     showToast("✓ " + String(cmdType).replace(/_/g, " ").toUpperCase() + " sent to " + (event.targetLabel || targetPlayer) + ".", "success");
                 } else {
-                    showToast("The server accepted the command, but returned no event record.", "warning");
+                    showToast("The command was sent, but the game didn't confirm it. Check whether it appeared before sending it again.", "warning");
                 }
             } catch (error) { showToast(error?.message || "Admin command was rejected by the server.", "error"); }
         }
@@ -3480,11 +3480,11 @@ for (const packet of bossPackets) {
             const u = UPGRADES.find(item => item.id === id);
             if (!u) return;
             if (!window.DuckQuackApi || !serverIdentityReady) {
-                showToast("Secure game connection required. No upgrade was purchased.", "error");
+                showToast("The game is still connecting. Check your internet and try again in a moment. No upgrade was purchased.", "error");
                 return;
             }
             if (state.buyMult !== 1) {
-                showToast("Use x1 purchases for server-verified upgrades.", "error");
+                showToast("Choose x1 purchases to buy one upgrade at a time.", "error");
                 return;
             }
             try {
@@ -3495,7 +3495,7 @@ for (const packet of bossPackets) {
                 state.upgrades = { ...result.game.upgrades };
                 playQuackSound(1.15);
                 saveGame(); renderAll();
-            } catch (error) { showToast(error.message || "The server could not verify this upgrade.", "error"); }
+            } catch (error) { showToast(error.message || "We couldn't confirm that upgrade yet. Check your progress before trying again.", "error"); }
         }
 
         async function selectOrUnlockWorld(worldId) {
@@ -3581,20 +3581,20 @@ for (const packet of bossPackets) {
         }
 
         async function requireEconomyApi(action, payload = {}) {
-            if (!window.DuckQuackApi || !serverIdentityReady) throw new Error("Secure game connection required. No local reward was applied.");
+            if (!window.DuckQuackApi || !serverIdentityReady) throw new Error("The game is still connecting. Check your internet and try again in a moment. No reward was applied.");
             return window.DuckQuackApi.gameEconomy(action, payload);
         }
 
         async function doRebirth() {
             if (!window.DuckQuackApi || !serverIdentityReady) {
-                showToast("Secure game connection required. Your progress was not changed.", "error");
+                showToast("The game is still connecting. Check your internet and try again in a moment. Your progress was not changed.", "error");
                 return;
             }
             try {
                 const result = await window.DuckQuackApi.gameRebirth();
                 applyAuthoritativeProgression(result.game);
             } catch (error) {
-                showToast(error.message || "The server could not verify this rebirth. No rewards were applied.", "error");
+                showToast(error.message || "We couldn't confirm that rebirth yet. Check your progress before trying again.", "error");
                 return;
             }
             playQuackSound(1.4);
@@ -3607,14 +3607,14 @@ for (const packet of bossPackets) {
 
         async function doVoidAscension() {
             if (!window.DuckQuackApi || !serverIdentityReady) {
-                showToast("Secure game connection required. Your progress was not changed.", "error");
+                showToast("The game is still connecting. Check your internet and try again in a moment. Your progress was not changed.", "error");
                 return;
             }
             try {
                 const result = await window.DuckQuackApi.gameVoidAscension();
                 applyAuthoritativeProgression(result.game);
             } catch (error) {
-                showToast(error.message || "The server could not verify Void Ascension. No rewards were applied.", "error");
+                showToast(error.message || "We couldn't confirm that yet. Check your progress before trying again.", "error");
                 return;
             }
             playQuackSound(1.55);
@@ -4822,7 +4822,7 @@ for (const packet of bossPackets) {
                     digRun.busy = false;
                     digRun.finished = true;
                     const status = document.getElementById("digRunStatus");
-                    if (status) status.textContent = error.message || "The server could not verify this excavation. Your relic board is preserved.";
+                    if (status) status.textContent = error.message || "We couldn't confirm the excavation yet. Your board is saved. Check your Gems before trying again.";
                     renderDigBoard();
                 }
                 return;
@@ -4981,8 +4981,8 @@ const ARCADE_STORY_KEY = "dq_bakery_story_chapter_v1";
         });
         window.addEventListener("duckquack:connection-error", () => {
             serverIdentityReady = false;
-            serverChatStatus = "Secure chat connection failed";
-            serverLeaderboardStatus = "Backend connection failed";
+            serverChatStatus = "Chat is reconnecting";
+            serverLeaderboardStatus = "Leaderboard is reconnecting";
             renderGlobalChat();
             renderLeaderboardUI();
         });
