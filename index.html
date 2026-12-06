@@ -12,14 +12,7 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./duck-app-icon.svg">
     <link rel="apple-touch-icon" href="./duck-app-icon.svg">
-    <script>
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./sw.js", { scope: "./" })
-            .catch(error => console.warn("Duck Quack offline shell unavailable:", error));
-        });
-      }
-    </script>
+    <script src="./pwa-register.js" defer></script>
     <title>Duck Quack Simulator — Ultimate Grind</title>
     <link id="dynamicFavicon" rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
     <script src="https://cdn.tailwindcss.com"></script>
