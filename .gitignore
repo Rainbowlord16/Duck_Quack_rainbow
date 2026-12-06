@@ -17,3 +17,15 @@ Thumbs.db
 .vscode/
 .idea/
 node_modules/
+www/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+android/.gradle/
+android/build/
+android/app/build/
+ios/Pods/
+ios/App/build/
+ios/DerivedData/
+*.xcuserstate
