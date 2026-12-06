@@ -1,0 +1,25 @@
+{
+  "name": "duck-quack-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Duck Quack Simulator web and native mobile app",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:mobile": "node scripts/build-mobile.mjs",
+    "cap:sync": "npm run build:mobile && cap sync",
+    "android": "npm run cap:sync && cap open android",
+    "ios": "npm run cap:sync && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.0.2",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.0.2",
+    "@capacitor/ios": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.0.2"
+  }
+}
