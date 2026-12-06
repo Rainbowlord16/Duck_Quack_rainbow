@@ -4,7 +4,6 @@ const config: CapacitorConfig = {
   appId: "com.rainbowlord16.duckquack",
   appName: "Duck Quack Simulator",
   webDir: "www",
-  bundledWebRuntime: false,
   server: {
     androidScheme: "https"
   },
