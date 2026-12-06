@@ -46,7 +46,7 @@ The debug APK is for testing, not Play Store release. A signed Android App Bundl
 
 ## Automated Android test build
 
-The GitHub Actions workflow `.github/workflows/android-app.yml` creates an Android debug APK. Open the Actions tab, select **Build Android app**, and download the `duck-quack-android-debug` artifact after a successful run.
+The GitHub Actions workflow `.github/workflows/android-app.yml` creates an Android debug APK on relevant pushes to `main`. Open [Build Android app](https://github.com/Rainbowlord16/Duck_Quack_rainbow/actions/workflows/android-app.yml), open the latest successful run, and download the `duck-quack-android-debug` artifact. Extract the ZIP to get the APK. These are debug builds for testing, not Play Store releases. Debug signing keys on hosted runners are ephemeral, so a later APK may not install over an earlier one. For seamless in-place upgrades, configure a persistent private release keystore in GitHub Actions secrets and build a signed release APK.
 
 ## Backend and player data
 
