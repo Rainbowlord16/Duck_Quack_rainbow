@@ -10,9 +10,11 @@
     <meta name="description" content="Tap, collect, hatch pets, unlock worlds and climb the global leaderboard in Duck Quack Simulator.">
     <meta name="apple-mobile-web-app-title" content="Duck Quack">
     <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="./dq-mobile-layout.css">
     <link rel="icon" type="image/svg+xml" href="./duck-app-icon.svg">
     <link rel="apple-touch-icon" href="./duck-app-icon.svg">
     <script src="./pwa-register.js" defer></script>
+    <script src="./dq-mobile-layout.js" defer></script>
     <title>Duck Quack Simulator — Ultimate Grind</title>
     <link id="dynamicFavicon" rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1360,6 +1362,22 @@
             </div>
         </section>
     </main>
+
+    <!-- Compact mobile navigation: all desktop systems remain available in dedicated panels. -->
+    <nav id="dqMobileTabbar" class="dq-mobile-tabbar" aria-label="Game navigation">
+        <button type="button" data-dq-mobile-tab="play" aria-selected="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 12 4l8 8v7a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg><span>Play</span>
+        </button>
+        <button type="button" data-dq-mobile-tab="worlds" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Worlds</span>
+        </button>
+        <button type="button" data-dq-mobile-tab="social" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg><span>Social</span>
+        </button>
+        <button type="button" data-dq-mobile-tab="systems" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg><span>Systems</span>
+        </button>
+    </nav>
 
     <!-- UNIVERSAL SYSTEM MODAL BACKDROP -->
     <div id="systemModalBackdrop" onclick="if(event.target===this) closeModal()" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
