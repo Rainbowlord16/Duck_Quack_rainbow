@@ -1,0 +1,159 @@
+/* Duck Quack responsive app layout.
+   Desktop retains the original three-column workspace. Phones use four compact, full-height views. */
+:root { --dq-mobile-nav-height: 66px; }
+.dq-mobile-tabbar { display:none; }
+
+@media (max-width: 767px) {
+  html, body { width:100%; min-height:100%; overflow-x:hidden; }
+  body { padding-bottom: calc(var(--dq-mobile-nav-height) + env(safe-area-inset-bottom) + 8px); }
+  body:not(.stage-focus-mode) header { position:sticky; top:0; z-index:35; }
+  header .max-w-\[1440px\] {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    gap:7px 8px !important;
+    padding:8px 10px !important;
+  }
+  header .max-w-\[1440px\] > div:first-child { min-width:0; gap:7px; }
+  header .max-w-\[1440px\] > div:first-child .w-9 { width:32px; height:32px; }
+  header .max-w-\[1440px\] > div:nth-child(2) {
+    order:initial !important;
+    grid-column:1 / -1;
+    grid-row:2;
+    width:100% !important;
+    display:flex;
+    flex-wrap:nowrap !important;
+    justify-content:flex-start !important;
+    gap:6px !important;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scrollbar-width:none;
+    padding-bottom:1px;
+  }
+  header .max-w-\[1440px\] > div:nth-child(2)::-webkit-scrollbar { display:none; }
+  header .max-w-\[1440px\] > div:nth-child(2) > div {
+    flex:0 0 auto !important;
+    min-width:76px;
+    padding:5px 8px !important;
+    justify-content:flex-start !important;
+  }
+  header .max-w-\[1440px\] > div:nth-child(3) {
+    order:initial !important;
+    grid-column:2;
+    grid-row:1;
+    gap:4px !important;
+    min-width:0;
+  }
+  header .max-w-\[1440px\] > div:nth-child(3) > button {
+    min-height:34px;
+    padding:6px 8px !important;
+    font-size:10px !important;
+  }
+  #hudPlayerName { max-width:62px !important; }
+  #dqThemeToggle { max-width:38px; overflow:hidden; white-space:nowrap; font-size:0 !important; }
+  #dqThemeToggle::first-letter { font-size:14px; }
+  #gameAppRoot {
+    display:block !important;
+    width:100% !important;
+    max-width:none !important;
+    min-height:0 !important;
+    margin:0 !important;
+    padding:9px 9px calc(var(--dq-mobile-nav-height) + env(safe-area-inset-bottom) + 12px) !important;
+  }
+  #gameAppRoot > section {
+    display:none !important;
+    width:100% !important;
+    min-width:0 !important;
+    margin:0 !important;
+    max-height:calc(100dvh - 132px - env(safe-area-inset-top)) !important;
+    overflow-y:auto !important;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    padding:0 0 10px !important;
+  }
+  body[data-dq-mobile-tab="play"] #gameAppRoot > section:nth-child(2),
+  body[data-dq-mobile-tab="worlds"] #gameAppRoot > section:nth-child(1),
+  body[data-dq-mobile-tab="systems"] #gameAppRoot > section:nth-child(3) {
+    display:block !important;
+  }
+  body[data-dq-mobile-tab="social"] #gameAppRoot > section:nth-child(2) {
+    display:flex !important;
+    flex-direction:column;
+  }
+  body[data-dq-mobile-tab="social"] #gameAppRoot > section:nth-child(2) > #duckStagePanel { display:none !important; }
+  body[data-dq-mobile-tab="social"] #gameAppRoot > section:nth-child(2) > .panel-card:last-child { display:block !important; }
+  #duckStagePanel { padding:12px !important; border-radius:20px !important; }
+  #duckArenaBox { height:clamp(230px, 38svh, 340px) !important; }
+  #duckArenaBox.is-expanded { height:min(58svh, 470px) !important; min-height:300px; }
+  #heroDuckBtn { width:clamp(116px, 34vw, 148px) !important; height:clamp(116px, 34vw, 148px) !important; }
+  #gameAppRoot .panel-card { border-radius:17px !important; }
+  #gameAppRoot > section > .panel-card + .panel-card { margin-top:10px; }
+  #globalChatFeed { height:min(42svh, 320px) !important; min-height:170px; }
+  #globalChatInput { min-width:0; }
+  .dq-mobile-tabbar {
+    position:fixed;
+    z-index:60;
+    left:10px; right:10px;
+    bottom:calc(8px + env(safe-area-inset-bottom));
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:4px;
+    min-height:var(--dq-mobile-nav-height);
+    padding:6px;
+    border:1px solid rgba(148,220,245,.24);
+    border-radius:20px;
+    background:linear-gradient(145deg,rgba(12,31,49,.98),rgba(4,14,27,.98));
+    box-shadow:0 16px 44px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.12);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+  }
+  .dq-mobile-tabbar button {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    min-width:0;
+    min-height:50px;
+    padding:4px 2px;
+    border:1px solid transparent;
+    border-radius:14px;
+    color:#94a3b8;
+    background:transparent;
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:.01em;
+  }
+  .dq-mobile-tabbar button svg {
+    width:19px; height:19px;
+    fill:none; stroke:currentColor; stroke-width:1.8;
+    stroke-linecap:round; stroke-linejoin:round;
+  }
+  .dq-mobile-tabbar button[aria-selected="true"] {
+    color:#a5f3fc;
+    border-color:rgba(103,232,249,.24);
+    background:linear-gradient(145deg,rgba(8,145,178,.22),rgba(79,70,229,.15));
+    box-shadow:inset 0 1px rgba(255,255,255,.09),0 5px 18px rgba(8,145,178,.12);
+  }
+  body.stage-focus-mode .dq-mobile-tabbar { display:none !important; }
+  body.stage-focus-mode { padding-bottom:0 !important; }
+  [role="dialog"] { max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important; }
+}
+@media (max-width: 380px) {
+  header .max-w-\[1440px\] > div:nth-child(3) > button { padding:5px 6px !important; }
+  #hudProfileBtn { gap:4px !important; }
+  #hudPlayerName { max-width:48px !important; }
+  #duckStagePanel { padding:9px !important; }
+  #duckArenaBox { height:225px !important; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #gameAppRoot { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #gameAppRoot > section:nth-child(2) { grid-column:1 / -1; order:-1; }
+  #gameAppRoot > section:nth-child(1), #gameAppRoot > section:nth-child(3) { grid-column:span 1; }
+}
+@media (display-mode: standalone) {
+  body { padding-top:env(safe-area-inset-top); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dq-mobile-tabbar, .dq-mobile-tabbar * { transition:none !important; animation:none !important; }
+}
