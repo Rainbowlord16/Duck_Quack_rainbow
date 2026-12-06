@@ -234,7 +234,7 @@ test("rebirth and Void Ascension rewards are applied only from validated server 
   assert.match(frontend, /function applyAuthoritativeProgression\(game\)/);
   assert.match(frontend, /await window\.DuckQuackApi\.gameRebirth\(\)/);
   assert.match(frontend, /await window\.DuckQuackApi\.gameVoidAscension\(\)/);
-  assert.match(frontend, /Secure game connection required/);
+  assert.match(frontend, /The game is still connecting/);
   assert.match(client, /gameVoidAscension\(\)\{return call\("\/api\/game\/void-ascension"/);
   const rebirth = frontend.slice(frontend.indexOf("async function doRebirth()"), frontend.indexOf("function redeemPromoCode()"));
   assert.doesNotMatch(rebirth, /state\.skillPoints\+\+|state\.feathers\s*\+=|state\.shards\s*\+=|state\.voidAscensions\+\+/);
@@ -248,7 +248,7 @@ test("economy rewards and purchases are routed through the idempotent Worker tra
     assert.ok(frontend.includes('"'+action+'"'), "missing Worker economy action: "+action);
   }
   assert.match(frontend, /function applyAuthoritativeEconomy\(result\)/);
-  assert.match(frontend, /Secure game connection required\. No local reward was applied/);
+  assert.match(frontend, /The game is still connecting\. Check your internet and try again in a moment\. No reward was applied/);
   assert.doesNotMatch(frontend, /const roll = Math\.random\(\);[\s\S]{0,300}state\.pets\.push/);
   assert.doesNotMatch(frontend, /state\.gems \+= gemGain/);
   assert.match(frontend, /async function redeemPromoCode\(\)/);
