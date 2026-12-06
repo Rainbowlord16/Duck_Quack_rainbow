@@ -6,7 +6,7 @@ The existing GitHub Pages site remains the web version. Capacitor packages the s
 
 - Display name: Duck Quack Simulator
 - Android application ID / iOS bundle ID: `com.rainbowlord16.duckquack`
-- Capacitor: 9.0.2
+- Capacitor: 9.1.0
 
 ## Requirements
 
