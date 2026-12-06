@@ -7,16 +7,16 @@
   html, body { width:100%; min-height:100%; overflow-x:hidden; }
   body { padding-bottom: calc(var(--dq-mobile-nav-height) + env(safe-area-inset-bottom) + 8px); }
   body:not(.stage-focus-mode) header { position:sticky; top:0; z-index:35; }
-  header .max-w-\\[1440px\\] {
+  header .max-w-\[1440px\] {
     display:grid !important;
     grid-template-columns:minmax(0,1fr) auto;
     align-items:center;
     gap:7px 8px !important;
     padding:8px 10px !important;
   }
-  header .max-w-\\[1440px\\] > div:first-child { min-width:0; gap:7px; }
-  header .max-w-\\[1440px\\] > div:first-child .w-9 { width:32px; height:32px; }
-  header .max-w-\\[1440px\\] > div:nth-child(2) {
+  header .max-w-\[1440px\] > div:first-child { min-width:0; gap:7px; }
+  header .max-w-\[1440px\] > div:first-child .w-9 { width:32px; height:32px; }
+  header .max-w-\[1440px\] > div:nth-child(2) {
     order:initial !important;
     grid-column:1 / -1;
     grid-row:2;
@@ -30,21 +30,21 @@
     scrollbar-width:none;
     padding-bottom:1px;
   }
-  header .max-w-\\[1440px\\] > div:nth-child(2)::-webkit-scrollbar { display:none; }
-  header .max-w-\\[1440px\\] > div:nth-child(2) > div {
+  header .max-w-\[1440px\] > div:nth-child(2)::-webkit-scrollbar { display:none; }
+  header .max-w-\[1440px\] > div:nth-child(2) > div {
     flex:0 0 auto !important;
     min-width:76px;
     padding:5px 8px !important;
     justify-content:flex-start !important;
   }
-  header .max-w-\\[1440px\\] > div:nth-child(3) {
+  header .max-w-\[1440px\] > div:nth-child(3) {
     order:initial !important;
     grid-column:2;
     grid-row:1;
     gap:4px !important;
     min-width:0;
   }
-  header .max-w-\\[1440px\\] > div:nth-child(3) > button {
+  header .max-w-\[1440px\] > div:nth-child(3) > button {
     min-height:34px;
     padding:6px 8px !important;
     font-size:10px !important;
@@ -176,7 +176,7 @@
 }
 
 @media (max-width: 380px) {
-  header .max-w-\\[1440px\\] > div:nth-child(3) > button { padding:5px 6px !important; }
+  header .max-w-\[1440px\] > div:nth-child(3) > button { padding:5px 6px !important; }
   #hudProfileBtn { gap:4px !important; }
   #hudPlayerName { max-width:48px !important; }
   #duckStagePanel { padding:9px !important; }
