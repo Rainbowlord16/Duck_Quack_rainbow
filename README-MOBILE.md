@@ -10,9 +10,9 @@ The existing GitHub Pages site remains the web version. Capacitor packages the s
 
 ## Requirements
 
-- Node.js 24+
+- Node.js 24+ (required by Capacitor 9)
 - Android builds: Android Studio and Android SDK
-- iOS builds: macOS, Xcode and CocoaPods
+- iOS builds: macOS and Xcode 27+; use the current Capacitor 9 iOS project workflow
 
 ## Prepare and create native projects
 
