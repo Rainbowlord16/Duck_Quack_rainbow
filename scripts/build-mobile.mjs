@@ -12,6 +12,8 @@ const rootFiles = [
   "manifest.webmanifest",
   "duck-app-icon.svg",
   "pwa-register.js",
+  "dq-mobile-layout.css",
+  "dq-mobile-layout.js",
   "sw.js"
 ];
 
