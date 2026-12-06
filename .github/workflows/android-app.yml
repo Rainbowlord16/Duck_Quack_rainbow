@@ -11,6 +11,8 @@ on:
       - "duck-app-icon.svg"
       - "manifest.webmanifest"
       - "pwa-register.js"
+      - "dq-mobile-layout.css"
+      - "dq-mobile-layout.js"
       - "sw.js"
       - "package.json"
       - "package-lock.json"
