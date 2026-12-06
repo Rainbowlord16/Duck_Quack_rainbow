@@ -10,8 +10,9 @@ export function createDuckQuackApi(baseUrl, storage = localStorage) {
     else if (/weather event has ended/.test(detail)) message="That event has finished. Catch the next drop when it appears!";
     else if (/collected all 8 drops/.test(detail)) message="You've collected all the drops available in this event. Great catching!";
     else if (/already collected that drop/.test(detail)) message="You already picked up that drop.";
+    else if (/golden loaf can be claimed once per minute/.test(detail)) message="Your bakery bonus is on a one-minute cooldown. Come back in a moment for the next loaf!";
     else if (/cooldown|rate limit|temporarily rate limited|too many .*attempts/.test(detail) || status===429) message="You've reached the limit for now. Take a short breather and try again soon.";
-    else if (/not enough .*?(gems|quacks|feathers|shards|relics)|not enough server-verified quacks/.test(detail)) message="You don't have enough of that resource yet. Keep playing to earn more!";
+    else if (/not enough .*?(gems|quacks|feathers|shards|relics|skill points)|not enough server-verified quacks/.test(detail)) message="You don't have enough of that resource yet. Keep playing to earn more!";
     else if (/already at maximum level|up to three pets/.test(detail)) message=/pets/.test(detail)?"You can equip up to 3 pets at once. Unequip one to make room.":"That upgrade is already at its maximum level.";
     else if (/requirement not met|need 10 .*rebirth|requirements? not met/.test(detail)) message="You're not quite there yet. Check the goal on this screen and keep progressing!";
     else if (/creator passkey authentication required|creator enrollment is not authorized|reserved for the verified creator/.test(detail)) message="This action needs Creator access. Sign in with the Creator passkey and try again.";
@@ -19,7 +20,7 @@ export function createDuckQuackApi(baseUrl, storage = localStorage) {
     else if (status===403) message="You do not have permission to do that with this account.";
     else if (/player was not found|pet not found|unknown world|unknown skin|unknown egg|unknown upgrade/.test(detail) || status===404) message="We couldn't find that player or item. Refresh the game and choose again.";
     else if (/request id was already used|already used for a different transaction/.test(detail)) message="That request was already used. Refresh your game before trying again.";
-    else if (/still processing|game state changed|transaction is still processing/.test(detail)) message="Your action is still being checked. Wait a moment, refresh your game, and check your balance before trying again.";
+    else if (/still processing|game state changed|transaction is still processing/.test(detail)) message="Your game changed while that was happening. Refresh to sync the latest progress, then try again if needed.";
     else if (status>=500) message="The game server is having a little trouble. We couldn't confirm that action yet. Check your progress before trying it again.";
     else if (status===409) message="That action can't be completed right now. Refresh your game and check your progress.";
     else if (status===400) message="That choice isn't available. Check the options and try again.";
