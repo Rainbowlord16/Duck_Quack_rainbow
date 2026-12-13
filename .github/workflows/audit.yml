@@ -16,9 +16,11 @@ jobs:
           python-version: "3.12"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "22"
+          node-version: "24"
       - name: Run HTML, security, and JavaScript checks
         run: python tests/audit_html.py
+      - name: Build Cloudflare Pages static bundle
+        run: npm run build:pages
       - name: Check backend JavaScript syntax
         run: node --input-type=module --check < backend/worker.js && node --input-type=module --check < backend/client.js
       - name: Run backend tests
