@@ -26,6 +26,20 @@ A browser-based duck-clicking and progression game with a shared world, player p
 - `backend/recovery-bridge.js`: player recovery integration.
 - `tests/audit_html.py`: static HTML, security-invariant, and JavaScript syntax audit.
 
+## Cloudflare Pages frontend
+
+The same game frontend can also be hosted on Cloudflare Pages without moving or duplicating the Cloudflare Worker/D1 game backend. GitHub Pages remains available as the existing frontend.
+
+For a Cloudflare Pages project connected to this repository, use:
+- **Root directory:** `/` (repository root)
+- **Build command:** `npm run build:pages`
+- **Build output directory:** `dist`
+- **Node.js version:** `24` or newer
+
+The Pages build creates a clean static `dist/` bundle containing only the browser app, its required local assets, and the browser API adapter. It deliberately excludes Worker source, D1 migrations, tests, native app configuration, and repository documentation. It does not deploy or alter the Worker or D1 database.
+
+After the Pages project has its final production hostname, add that exact origin to the Worker `FRONTEND_ORIGIN` variable alongside the existing GitHub Pages origin. Do not use a wildcard origin. The Creator passkey flow is currently bound to `https://rainbowlord16.github.io`; moving that privileged flow to a different hostname requires a deliberate WebAuthn RP/origin migration and must not be silently changed as part of static hosting.
+
 ## Backend and deployment
 
 The production API is a Cloudflare Worker backed by D1 and a Durable Object rate limiter. The frontend is published through GitHub Pages.
