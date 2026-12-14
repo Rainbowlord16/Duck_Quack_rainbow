@@ -38,7 +38,7 @@ For a Cloudflare Pages project connected to this repository, use:
 
 The Pages build creates a clean static `dist/` bundle containing only the browser app, its required local assets, and the browser API adapter. It deliberately excludes Worker source, D1 migrations, tests, native app configuration, and repository documentation. It does not deploy or alter the Worker or D1 database.
 
-After the Pages project has its final production hostname, add that exact origin to the Worker `FRONTEND_ORIGIN` variable alongside the existing GitHub Pages origin. Do not use a wildcard origin. The Creator passkey flow is currently bound to `https://rainbowlord16.github.io`; moving that privileged flow to a different hostname requires a deliberate WebAuthn RP/origin migration and must not be silently changed as part of static hosting.
+After the Pages project has its final production hostname, add that exact origin to the Worker `FRONTEND_ORIGIN` variable alongside the existing GitHub Pages origin. Do not use a wildcard origin. Creator Admin is enabled on both `https://rainbowlord16.github.io` and `https://duck-quack.pages.dev`. Each hostname uses its own WebAuthn RP ID and separately registered Creator passkey; admin sessions are bound to the origin that created them.
 
 ## Backend and deployment
 
@@ -52,7 +52,7 @@ npx wrangler d1 migrations apply duck-quack --remote
 npx wrangler deploy --config wrangler.toml
 ```
 
-The migration sequence is `0001` through `0008`. Migration `0007_player_avatars.sql` adds persistent player profile images. Apply it to production D1 before relying on account-synced portraits. The Worker temporarily falls back to avatar-free leaderboard queries if that column is not yet present, preserving existing rankings during rollout.
+The migration sequence is `0001` through `0011`. Migration `0007_player_avatars.sql` adds persistent player profile images. Migrations `0010` and `0011` enable separate origin-bound Creator passkeys and admin sessions for GitHub Pages and Cloudflare Pages. Apply it to production D1 before relying on account-synced portraits. The Worker temporarily falls back to avatar-free leaderboard queries if that column is not yet present, preserving existing rankings during rollout.
 
 See [backend/README.md](backend/README.md) for API routes and deployment notes. Never commit API tokens, enrollment secrets, passkeys, session tokens, or recovery codes.
 
