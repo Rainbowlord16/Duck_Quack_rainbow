@@ -55,11 +55,11 @@ Existing local-only economy values are not imported into D1 because they cannot 
 
 ## Creator passkey and admin abuse events
 
-Creator access is separate from anonymous player sessions. The Worker uses WebAuthn passkeys (ES256/P-256, user verification required) bound to the exact GitHub Pages origin `https://rainbowlord16.github.io` and RP ID `rainbowlord16.github.io`.
+Creator access is separate from anonymous player sessions. The Worker uses WebAuthn passkeys (ES256/P-256, user verification required) for two explicitly approved origins: GitHub Pages (`https://rainbowlord16.github.io`, RP ID `rainbowlord16.github.io`) and Cloudflare Pages (`https://duck-quack.pages.dev`, RP ID `duck-quack.pages.dev`). Each origin has its own passkey credential and origin-bound eight-hour admin session. A passkey or session from one site cannot authenticate on the other.
 
 - Configure the Worker secret `CREATOR_ENROLLMENT_SECRET` before first enrollment. Never put it in source code, GitHub Pages, or a public relay.
-- Open Profile → Creator Admin Vault → First-time Creator passkey setup, paste the secret, and register a passkey on the Creator device. The database enforces one Creator credential.
-- After enrollment, use Unlock with Passkey. The Worker verifies the WebAuthn challenge, origin, RP ID hash, user-presence/user-verification flags, ES256 signature, and authenticator counter. Creator sessions expire after 8 hours and can be revoked by locking the vault.
+- Open Profile → Creator Admin Vault → First-time Creator passkey setup, paste the secret, and register a passkey on the Creator device. The database permits one Creator credential per approved origin and keeps the Creator player identity shared across those credentials.
+- After the first enrollment, open the other approved site and use **Register this site's Creator passkey** with the same Worker enrollment secret to create its separate credential. Then use Unlock with Passkey on either site. The Worker verifies the WebAuthn challenge, exact origin, matching RP ID hash, user-presence/user-verification flags, ES256 signature, and authenticator counter. Creator sessions are origin-bound, expire after 8 hours, and can be revoked by locking the vault.
 - Admin commands are accepted only with a valid Creator session, validated against a fixed command allowlist, rate limited, and written to the D1 admin event ledger. Clients poll that server-owned ledger; public MQTT/ntfy event topics are not trusted.
 - Apply `migrations/0003_creator_admin.sql` after the previous migrations.
 - The passkey implementation currently supports ES256/P-256 authenticators. The relying-party ID and origin must be updated in the Worker if the public frontend hostname changes.
