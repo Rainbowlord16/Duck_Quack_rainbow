@@ -52,7 +52,7 @@ The GitHub Actions workflow `.github/workflows/android-app.yml` creates an Andro
 
 1. Open the repository's [Build Android app workflow](https://github.com/Rainbowlord16/Duck_Quack_rainbow/actions/workflows/android-app.yml).
 2. Open the newest successful run on `main` and download the `duck-quack-android-debug` artifact.
-3. Extract the ZIP and open `app-debug.apk) on the Android device. Approve installation from that download source if Android asks.
+3. Extract the ZIP and open `app-debug.apk` on the Android device. Approve installation from that download source if Android asks.
 4. Open Duck Quack and confirm that the game loads before signing out of or removing any older installation.
 
 **Important:** These are debug builds. The hosted workflow creates an ephemeral debug signing key, so a new APK may not install as an in-place update over a previous build. Do not uninstall an existing app until its player recovery code is safely saved. Seamless upgrades require a persistent private release keystore and a signed release build.
