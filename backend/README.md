@@ -32,8 +32,8 @@ Cloudflare Worker + D1 + Durable Objects. The backend provides anonymous player 
 
 1. Create a Cloudflare D1 database named `duck-quack`.
 2. Replace `database_id` in wrangler.toml with its ID.
-3. Set FRONTEND_ORIGIN to the exact GitHub Pages origin.
-4. Apply SQL migrations `0001_initial.sql` through `0008_creator_multi_gifts.sql` in order to the remote D1 database. With Wrangler, run `npx wrangler d1 migrations apply duck-quack --remote`.
+3. Set `FRONTEND_ORIGIN` to the comma-separated, exact approved origins for the GitHub Pages site and Cloudflare Pages site. Keep the allowlist explicit; never use a wildcard.
+4. Apply every SQL migration from `0001_initial.sql` through `0011_origin_bound_admin_sessions.sql` in order to the remote D1 database. With Wrangler, run `npx wrangler d1 migrations apply duck-quack --remote`. Confirm the migration command completes successfully before deploying.
 5. Deploy using `npx wrangler deploy`.
 
 No secret or account-specific ID is committed. The public MQTT/ntfy relays remain untrusted presentation transports.
