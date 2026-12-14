@@ -8,6 +8,8 @@ const gameSchema = await readFile(new URL("../migrations/0002_authoritative_game
 const adminSchema = await readFile(new URL("../migrations/0003_creator_admin.sql", import.meta.url), "utf8");
 const creatorStatsSchema = await readFile(new URL("../migrations/0004_creator_infinite_stats.sql", import.meta.url), "utf8");
 const giftSchema = await readFile(new URL("../migrations/0008_creator_multi_gifts.sql", import.meta.url), "utf8");
+const multiOriginAdminSchema = await readFile(new URL("../migrations/0010_multi_origin_creator_passkeys.sql", import.meta.url), "utf8");
+const originBoundSessionsSchema = await readFile(new URL("../migrations/0011_origin_bound_admin_sessions.sql", import.meta.url), "utf8");
 const economySchema = await readFile(new URL("../migrations/0006_authoritative_economy.sql", import.meta.url), "utf8");
 const client = await readFile(new URL("../client.js", import.meta.url), "utf8");
 const frontend = await readFile(new URL("../../index.html", import.meta.url), "utf8");
@@ -79,15 +81,22 @@ test("D1 migration creates all tables and required chat polling index", () => {
   assert.match(schema, /CREATE INDEX IF NOT EXISTS chat_created_idx ON chat_messages\(created_at DESC\)/);
 });
 
-test("Creator passkey enrollment is secret-gated and WebAuthn assertions are verified server-side", () => {
+test("Creator passkeys are secret-gated, origin-bound, and verified against each site's RP ID", () => {
   assert.match(worker, /CREATOR_ENROLLMENT_SECRET/);
   assert.match(worker, /webauthn\.create/);
   assert.match(worker, /webauthn\.get/);
   assert.match(worker, /crypto\.subtle\.verify/);
-  assert.match(worker, /ADMIN_RP_ID/);
-  assert.match(worker, /ADMIN_ORIGIN/);
-  assert.match(worker, /admin_sessions/);
-  assert.match(worker, /DELETE FROM admin_challenges WHERE challenge_hash=\? AND purpose=\? AND expires_at>=\? RETURNING/);
+  assert.match(worker, /ADMIN_SITES/);
+  assert.match(worker, /rainbowlord16\.github\.io/);
+  assert.match(worker, /duck-quack\.pages\.dev/);
+  assert.match(worker, /function adminSite\(req\)/);
+  assert.match(worker, /d\.origin!==origin/);
+  assert.match(worker, /verifyRp\(authData,rpId\)/);
+  assert.match(worker, /DELETE FROM admin_challenges WHERE challenge_hash=\? AND purpose=\? AND origin=\? AND expires_at>=\? RETURNING/);
+  assert.match(worker, /WHERE token_hash=\? AND origin=\?/);
+  assert.match(multiOriginAdminSchema, /origin TEXT NOT NULL/);
+  assert.match(multiOriginAdminSchema, /rp_id TEXT NOT NULL/);
+  assert.match(originBoundSessionsSchema, /ALTER TABLE admin_sessions ADD COLUMN origin TEXT NOT NULL/);
   assert.match(client, /navigator\.credentials\.create/);
   assert.match(client, /navigator\.credentials\.get/);
 });
@@ -101,7 +110,8 @@ test("admin commands require a server Creator session and are persisted in the t
   assert.match(worker, /limit\(env,"admin-event",12,10\)/);
   assert.match(adminSchema, /CREATE TABLE IF NOT EXISTS admin_events/);
   assert.match(adminSchema, /slot INTEGER NOT NULL DEFAULT 1 UNIQUE/);
-  assert.match(adminSchema, /CREATE TABLE IF NOT EXISTS creator_passkeys/);
+  assert.match(multiOriginAdminSchema, /slot INTEGER NOT NULL DEFAULT 1 CHECK\(slot=1\)/);
+  assert.match(multiOriginAdminSchema, /CREATE TABLE creator_passkeys/);
   assert.match(client, /adminCommand\(/);
 });
 
