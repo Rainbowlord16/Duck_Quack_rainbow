@@ -129,7 +129,7 @@
     fill:none; stroke:currentColor; stroke-width:1.8;
     stroke-linecap:round; stroke-linejoin:round;
   }
-  .dq-mobile-tabbar button[aria-selected="true"] {
+  .dq-mobile-tabbar button[aria-current="page"] {
     color:#a5f3fc;
     border-color:rgba(103,232,249,.24);
     background:linear-gradient(145deg,rgba(8,145,178,.22),rgba(79,70,229,.15));
