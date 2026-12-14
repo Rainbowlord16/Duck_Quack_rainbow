@@ -9,7 +9,8 @@
     document.body.dataset.dqMobileTab = tab;
     for (const button of buttons) {
       const active = button.dataset.dqMobileTab === tab;
-      button.setAttribute("aria-selected", active ? "true" : "false");
+      if (active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
       button.tabIndex = active ? 0 : -1;
       if (active && focus) button.focus({ preventScroll: true });
     }
