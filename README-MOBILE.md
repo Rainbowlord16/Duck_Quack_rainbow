@@ -48,6 +48,15 @@ The debug APK is for testing, not Play Store release. A signed Android App Bundl
 
 The GitHub Actions workflow `.github/workflows/android-app.yml` creates an Android debug APK on relevant pushes to `main`. Open [Build Android app](https://github.com/Rainbowlord16/Duck_Quack_rainbow/actions/workflows/android-app.yml), open the latest successful run, and download the `duck-quack-android-debug` artifact. Extract the ZIP to get the APK. These are debug builds for testing, not Play Store releases. Debug signing keys on hosted runners are ephemeral, so a later APK may not install over an earlier one. For seamless in-place upgrades, configure a persistent private release keystore in GitHub Actions secrets and build a signed release APK.
 
+## Install the Android test build
+
+1. Open the repository's [Build Android app workflow](https://github.com/Rainbowlord16/Duck_Quack_rainbow/actions/workflows/android-app.yml).
+2. Open the newest successful run on `main` and download the `duck-quack-android-debug` artifact.
+3. Extract the ZIP and open `app-debug.apk) on the Android device. Approve installation from that download source if Android asks.
+4. Open Duck Quack and confirm that the game loads before signing out of or removing any older installation.
+
+**Important:** These are debug builds. The hosted workflow creates an ephemeral debug signing key, so a new APK may not install as an in-place update over a previous build. Do not uninstall an existing app until its player recovery code is safely saved. Seamless upgrades require a persistent private release keystore and a signed release build.
+
 ## Backend and player data
 
 The mobile app calls the same production Cloudflare Worker configured in `backend/recovery-bridge.js`. Do not create a second database or embed Worker secrets in the app. Never store player recovery codes or session tokens in source control.
