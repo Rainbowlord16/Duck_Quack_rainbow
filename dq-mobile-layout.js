@@ -29,7 +29,7 @@
   });
   nav.addEventListener("keydown", event => {
     if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-    const current = buttons.findIndex(button => button.getAttribute("aria-selected") === "true");
+    const current = buttons.findIndex(button => button.getAttribute("aria-current") === "page");
     const next = (current + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length;
     event.preventDefault();
     setTab(buttons[next].dataset.dqMobileTab, true);
