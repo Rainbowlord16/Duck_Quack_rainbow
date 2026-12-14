@@ -18,6 +18,6 @@ tag = "v1"
 new_sqlite_classes = ["RateLimiter"]
 
 [vars]
-FRONTEND_ORIGIN = "https://rainbowlord16.github.io"
+FRONTEND_ORIGIN = "https://rainbowlord16.github.io,https://duck-quack.pages.dev"
 
 [previews]
